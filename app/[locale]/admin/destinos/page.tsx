@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/utils";
 import { DestinoListClient } from "@/components/admin/destinos/DestinoListClient";
-import { deleteDestino } from "@/app/actions/admin/destinos";
+import { deleteDestino, toggleActiveDestino } from "@/app/actions/admin/destinos";
 import type { Destination } from "@/types";
 
 /* ──────────────────────────────────────────────
@@ -56,6 +56,7 @@ export default async function DestinosPage({ params, searchParams }: Props) {
       searchValue={q ?? ""}
       basePath={`/${locale}/admin/destinos`}
       deleteAction={deleteDestino}
+      toggleActiveAction={toggleActiveDestino}
       labels={{
         title: t("title"),
         create: t("create"),
@@ -74,6 +75,8 @@ export default async function DestinosPage({ params, searchParams }: Props) {
         columnActions: t("columnActions"),
         yes: t("yes"),
         no: t("no"),
+        activate: t("actions.activate"),
+        deactivate: t("actions.deactivate"),
       }}
     />
   );

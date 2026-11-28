@@ -59,7 +59,30 @@ export type ActionResult<T = void> =
 /** Alias for auth-specific actions that may return a confirmation message. */
 export type AuthResult = ActionResult<{ message?: string }>;
 
+// ── Providers ──────────────────────────────────────────────
+
+export interface Provider {
+  id: string;
+  name: string;
+  contact_name: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  website_url: string | null;
+  commission_pct: number | null;
+  notes: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
 // ── Travel Packages ────────────────────────────────────────
+
+export interface PackageItineraryDay {
+  day: number;
+  title: string;
+  description: string;
+}
 
 export interface TravelPackage {
   id: string;
@@ -71,8 +94,20 @@ export interface TravelPackage {
   what_includes: string | null;
   what_excludes: string | null;
   is_national: boolean;
+  includes_flights?: boolean;
+  tags?: string[];
   is_active: boolean;
   published_at: string | null; // timestamptz
+  meta_title?: string | null;
+  meta_description?: string | null;
+  video_url?: string | null;
+  provider_id?: string | null;
+  departure_city?: string | null;
+  season_label?: string | null;
+  valid_from?: string | null;
+  valid_until?: string | null;
+  min_travelers?: number;
+  itinerary?: PackageItineraryDay[];
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -105,11 +140,45 @@ export interface ClientTrip {
   booking_date: string; // date
   trip_start: string; // date
   trip_end: string | null; // date
-  status: "upcoming" | "completed" | "cancelled";
+  status: "upcoming" | "confirmed" | "completed" | "cancelled";
   notes: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+}
+
+// ── Travel Guides (SEO Blog) ───────────────────────────────
+
+export interface TravelGuide {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  cover_image_url: string | null;
+  destination_id: string | null;
+  reading_time_min: number;
+  meta_title: string | null;
+  meta_description: string | null;
+  is_active: boolean;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+// ── Analytics ──────────────────────────────────────────────
+
+export interface WhatsAppEvent {
+  id: string;
+  event_type: string;
+  source: string;
+  locale: string;
+  package_id: string | null;
+  package_slug: string | null;
+  destination_slug: string | null;
+  page_path: string | null;
+  created_at: string;
 }
 
 // ── Referral Codes ─────────────────────────────────────────
@@ -123,4 +192,67 @@ export interface ReferralCode {
   max_uses: number | null; // NULL = unlimited
   is_active: boolean;
   deleted_at: string | null;
+}
+
+// ── Sprint 4: Hybrid Bookings, Fixed Departures & Payments ─
+
+export type DepartureStatus = "open" | "sold_out" | "cancelled";
+
+export interface PackageDeparture {
+  id: string;
+  package_id: string;
+  departure_date: string;
+  return_date: string | null;
+  total_seats: number;
+  booked_seats: number;
+  price_override_cop: number | null;
+  status: DepartureStatus;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type BookingStatus =
+  "pending_deposit" | "deposit_paid" | "paid_in_full" | "cancelled" | "refunded";
+
+export interface Booking {
+  id: string;
+  booking_code: string;
+  package_id: string;
+  departure_id: string | null;
+  user_id: string | null;
+  client_name: string;
+  client_email: string;
+  client_phone: string;
+  client_document: string | null;
+  travelers_count: number;
+  travel_date: string | null;
+  total_cop: number;
+  deposit_cop: number;
+  amount_paid_cop: number;
+  status: BookingStatus;
+  internal_notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export type PaymentProvider = "wompi" | "manual_transfer" | "manual_cash";
+export type PaymentKind = "deposit" | "balance" | "full";
+export type PaymentStatus = "pending" | "approved" | "declined" | "voided" | "error";
+
+export interface Payment {
+  id: string;
+  booking_id: string;
+  provider: PaymentProvider;
+  provider_reference: string;
+  provider_transaction_id: string | null;
+  kind: PaymentKind;
+  amount_cop: number;
+  currency: string;
+  status: PaymentStatus;
+  raw_webhook_payload: Record<string, unknown> | null;
+  paid_at: string | null;
+  created_at: string;
 }

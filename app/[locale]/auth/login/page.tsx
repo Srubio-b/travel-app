@@ -1,35 +1,66 @@
 "use client";
 
-import { useActionState } from "react";
+import { Suspense, useActionState, useState } from "react";
+import Image from "next/image";
 import { useSearchParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { login } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
+import { Logo } from "@/components/shared/Logo";
+import { PageEntrance } from "@/components/shared/PageEntrance";
+import { PageTransition } from "@/components/transitions/PageTransition";
+import { IconArrowLeft, IconEye, IconEyeOff } from "@/components/shared/Icons";
+import { Link } from "@/lib/i18n/navigation";
+import { FALLBACK_IMAGES } from "@/lib/config/images";
 
 const initialState = { success: false, error: "" } as AuthResult;
 
-export default function LoginPage() {
+function LoginForm() {
   const t = useTranslations("auth.login");
+  const tAuth = useTranslations("auth");
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const redirectParam = searchParams.get("redirect") || "";
 
   const [state, action, pending] = useActionState(login, initialState);
+  const [showPassword, setShowPassword] = useState(false);
 
-  // Locale-aware register link: replace /login with /register in current path
   const registerHref =
     pathname.replace(/\/login(?:\/.*)?$/, "/register") +
     (redirectParam ? `?redirect=${encodeURIComponent(redirectParam)}` : "");
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
-      <h1 className="mb-8 text-3xl font-bold">{t("title")}</h1>
+    <div className="w-full max-w-md space-y-8">
+      <div className="flex items-center justify-between lg:hidden">
+        <Logo />
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-primary"
+        >
+          <IconArrowLeft className="h-3.5 w-3.5" />
+          <span>{tAuth("backToHome")}</span>
+        </Link>
+      </div>
 
-      <form action={action} className="space-y-4">
+      <div className="hidden lg:block">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-primary"
+        >
+          <IconArrowLeft className="h-3.5 w-3.5" />
+          <span>{tAuth("backToHome")}</span>
+        </Link>
+      </div>
+
+      <div>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-fg">{t("title")}</h1>
+      </div>
+
+      <form action={action} className="space-y-5">
         <input type="hidden" name="redirect" value={redirectParam} />
 
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm font-medium">
+          <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-fg">
             {t("emailLabel")}
           </label>
           <input
@@ -38,45 +69,120 @@ export default function LoginPage() {
             type="email"
             required
             autoComplete="email"
-            className="w-full rounded-lg border border-border px-4 py-2 focus:border-primary focus:outline-none"
+            className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-medium">
-            {t("passwordLabel")}
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            className="w-full rounded-lg border border-border px-4 py-2 focus:border-primary focus:outline-none"
-          />
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label htmlFor="password" className="block text-sm font-semibold text-fg">
+              {t("passwordLabel")}
+            </label>
+            <Link
+              href="/auth/forgot-password"
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              {t("forgotLink")}
+            </Link>
+          </div>
+          <div className="relative">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              className="w-full rounded-xl border border-border bg-surface px-4 py-3 pr-11 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? tAuth("hidePassword") : tAuth("showPassword")}
+              className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted transition-colors hover:text-fg"
+            >
+              {showPassword ? <IconEyeOff className="h-4 w-4" /> : <IconEye className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
-        {state?.success === false && (
-          <p className="text-sm text-destructive" role="alert">
+        {state?.success === false && state.error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+          >
             {state.error}
-          </p>
+          </div>
         )}
 
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-lg bg-primary px-4 py-2 font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+          className="w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-deep disabled:opacity-50"
         >
           {pending ? `${t("submit")}…` : t("submit")}
         </button>
       </form>
 
-      <p className="mt-4 text-center text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted">
         {t("noAccount")}{" "}
-        <a href={registerHref} className="text-primary hover:underline">
+        <a href={registerHref} className="font-semibold text-primary hover:underline">
           {t("registerLink")}
         </a>
       </p>
-    </main>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  const tAuth = useTranslations("auth");
+
+  return (
+    <PageTransition transitionKey="auth-login">
+      <main className="grid min-h-dvh bg-bg lg:grid-cols-2">
+        {/* Left scenic brand panel */}
+        <PageEntrance className="relative hidden flex-col justify-between overflow-hidden bg-[#071619] p-12 text-white lg:flex">
+          <div data-enter="media" className="pointer-events-none absolute inset-0">
+            <Image
+              src={FALLBACK_IMAGES.destinationHero}
+              alt=""
+              fill
+              priority
+              sizes="50vw"
+              className="object-cover"
+            />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-[#061316]/90 via-[#061316]/45 to-[#061316]/40" />
+
+          <div data-enter="kicker" className="relative z-10">
+            <Logo variant="light" />
+          </div>
+
+          <div className="relative z-10 max-w-md space-y-3">
+            <p
+              data-enter="title"
+              className="font-display text-3xl font-bold leading-tight text-white"
+            >
+              {tAuth("brandTagline")}
+            </p>
+            <p data-enter="subtitle" className="text-sm leading-relaxed text-white/80">
+              {tAuth("brandSubcopy")}
+            </p>
+          </div>
+        </PageEntrance>
+
+        {/* Right form panel */}
+        <PageEntrance className="flex items-center justify-center px-6 py-12 sm:px-10">
+          <div data-enter="item" className="flex w-full justify-center">
+            <Suspense
+              fallback={
+                <div className="h-96 w-full max-w-md animate-pulse rounded-2xl bg-surface-subtle" />
+              }
+            >
+              <LoginForm />
+            </Suspense>
+          </div>
+        </PageEntrance>
+      </main>
+    </PageTransition>
   );
 }

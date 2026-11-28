@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Link } from "@/lib/i18n/navigation";
+import Link from "next/link";
 
 export type AdminFormLayoutProps = {
   /** Page title (e.g. "Create destination", "Edit package") */
@@ -40,7 +40,7 @@ export function AdminFormLayout({
           href={backHref}
           className="mb-2 inline-block text-sm text-muted-foreground transition-colors hover:text-fg"
         >
-          &larr; {backLabel}
+          {backLabel.startsWith("←") ? backLabel : `← ${backLabel}`}
         </Link>
         <h2 className="text-xl font-semibold">{title}</h2>
       </div>

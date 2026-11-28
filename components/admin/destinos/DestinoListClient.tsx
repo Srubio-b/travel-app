@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useRouter, usePathname } from "@/lib/i18n/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { AdminTable } from "@/components/admin/ui/AdminTable";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
@@ -33,10 +33,14 @@ export type DestinoListClientProps = {
     columnActions: string;
     yes: string;
     no: string;
+    activate: string;
+    deactivate: string;
   };
   basePath: string;
   /** Server Action reference for delete */
   deleteAction: (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
+  /** Server Action reference for quick active toggle */
+  toggleActiveAction: (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
 };
 
 /* ──────────────────────────────────────────────
@@ -49,6 +53,7 @@ export function DestinoListClient({
   labels,
   basePath,
   deleteAction,
+  toggleActiveAction,
 }: DestinoListClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -116,6 +121,22 @@ export function DestinoListClient({
         onSearch={handleSearch}
         onEdit={handleEdit}
         onDelete={handleDeleteClick}
+        actions={(row) => (
+          <form
+            action={async (formData: FormData) => {
+              await toggleActiveAction(null, formData);
+              router.refresh();
+            }}
+          >
+            <input type="hidden" name="id" value={row.id} />
+            <button
+              type="submit"
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
+            >
+              {row.is_active ? labels.deactivate : labels.activate}
+            </button>
+          </form>
+        )}
         labels={{
           search: labels.search,
           edit: labels.edit,

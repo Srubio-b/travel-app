@@ -8,11 +8,16 @@ type Props = {
 
 export async function AdminSidebar({ locale }: Props) {
   const t = await getTranslations("admin.sidebar");
+  void locale;
 
   const links = [
-    { href: `/${locale}/admin/destinos`, label: t("destinations") },
-    { href: `/${locale}/admin/paquetes`, label: t("packages") },
-    { href: `/${locale}/admin/planes`, label: t("plans") },
+    { href: "/admin/destinos", label: t("destinations") },
+    { href: "/admin/paquetes", label: t("packages") },
+    { href: "/admin/reservas", label: t("bookings") },
+    { href: "/admin/guias", label: t("guides") },
+    { href: "/admin/proveedores", label: t("providers") },
+    { href: "/admin/viajes", label: t("trips") },
+    { href: "/admin/analitica", label: t("analytics") },
   ] as const;
 
   return (

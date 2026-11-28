@@ -105,14 +105,43 @@
         d += " L " + width + " 1080 L 0 1080 Z";
 
         return (
-          '<svg viewBox="0 0 ' + width + ' 1080" preserveAspectRatio="none">' +
-          '<path d="' + d + '" fill="rgb(' + rgb + " / " + alpha + ')"></path></svg>'
+          '<svg viewBox="0 0 ' +
+          width +
+          ' 1080" preserveAspectRatio="none">' +
+          '<path d="' +
+          d +
+          '" fill="rgb(' +
+          rgb +
+          " / " +
+          alpha +
+          ')"></path></svg>'
         );
       }
 
-      document.getElementById("wave-a").innerHTML = sineRibbon(5760, 1920, 70, 620, "184, 74, 58", 0.1);
-      document.getElementById("wave-b").innerHTML = sineRibbon(5760, 1920, 90, 760, "184, 74, 58", 0.2);
-      document.getElementById("wave-c").innerHTML = sineRibbon(7680, 1920, 120, 880, "184, 74, 58", 0.32);
+      document.getElementById("wave-a").innerHTML = sineRibbon(
+        5760,
+        1920,
+        70,
+        620,
+        "184, 74, 58",
+        0.1,
+      );
+      document.getElementById("wave-b").innerHTML = sineRibbon(
+        5760,
+        1920,
+        90,
+        760,
+        "184, 74, 58",
+        0.2,
+      );
+      document.getElementById("wave-c").innerHTML = sineRibbon(
+        7680,
+        1920,
+        120,
+        880,
+        "184, 74, 58",
+        0.32,
+      );
 
       window.__timelines = window.__timelines || {};
 

@@ -3,9 +3,9 @@
 import Image from "next/image";
 import { useActionState, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { updateProfile } from "@/app/actions/auth";
+import { updateProfile, uploadAvatar } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
-import { uploadAvatar } from "@/app/actions/auth";
+import { IconCheck } from "@/components/shared/Icons";
 
 const initialState = { success: false, error: "" } as AuthResult;
 
@@ -39,7 +39,6 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
     }
 
     setFileError(null);
-
     setAvatarFile(file);
     setAvatarPreview(URL.createObjectURL(file));
   }
@@ -55,20 +54,20 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Avatar upload */}
-      <form action={avatarAction} className="space-y-3">
-        <div>
-          <label className="mb-1 block text-sm font-medium">{t("avatarLabel")}</label>
+      <form action={avatarAction} className="space-y-4 border-b border-border pb-6">
+        <label className="block text-sm font-semibold text-fg">{t("avatarLabel")}</label>
 
+        <div className="flex flex-wrap items-center gap-4">
           {avatarPreview && (
             <Image
               src={avatarPreview}
               alt={t("avatarAlt")}
-              width={80}
-              height={80}
+              width={72}
+              height={72}
               unoptimized={avatarPreview.startsWith("data:") || avatarPreview.startsWith("blob:")}
-              className="mb-2 rounded-full object-cover"
+              className="h-18 w-18 rounded-full object-cover ring-2 ring-border"
             />
           )}
 
@@ -78,7 +77,7 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif"
             onChange={handleFileChange}
-            className="block text-sm text-muted-foreground file:mr-2 file:rounded file:border-0 file:bg-primary-subtle file:px-3 file:py-1 file:text-sm file:font-medium file:text-primary"
+            className="block w-full max-w-xs text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-xl file:border-0 file:bg-primary-subtle file:px-4 file:py-2 file:text-xs file:font-semibold file:text-primary hover:file:bg-primary/15"
           />
         </div>
 
@@ -86,7 +85,7 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
           <button
             type="submit"
             disabled={avatarPending}
-            className="rounded bg-primary px-4 py-1 text-sm text-white transition hover:bg-primary/90 disabled:opacity-50"
+            className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-deep disabled:opacity-50"
           >
             {avatarPending ? `${t("avatarChange")}…` : t("avatarChange")}
           </button>
@@ -98,7 +97,7 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
           </p>
         )}
 
-        {avatarState?.success === false && (
+        {avatarState?.success === false && avatarState.error && (
           <p className="text-sm text-destructive" role="alert">
             {avatarState.error}
           </p>
@@ -106,9 +105,9 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
       </form>
 
       {/* Profile fields */}
-      <form action={action} className="space-y-4">
+      <form action={action} className="space-y-5">
         <div>
-          <label htmlFor="full_name" className="mb-1 block text-sm font-medium">
+          <label htmlFor="full_name" className="mb-1.5 block text-sm font-semibold text-fg">
             {t("fullNameLabel")}
           </label>
           <input
@@ -118,12 +117,12 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
             defaultValue={defaultName}
             required
             minLength={2}
-            className="w-full rounded-lg border border-border px-4 py-2 focus:border-primary focus:outline-none"
+            className="w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
           />
         </div>
 
         <div>
-          <label htmlFor="phone" className="mb-1 block text-sm font-medium">
+          <label htmlFor="phone" className="mb-1.5 block text-sm font-semibold text-fg">
             {t("phoneLabel")}
           </label>
           <input
@@ -132,26 +131,33 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
             type="tel"
             defaultValue={defaultPhone}
             pattern="[\d\s+\-()]{7,20}"
-            className="w-full rounded-lg border border-border px-4 py-2 focus:border-primary focus:outline-none"
+            className="w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
           />
         </div>
 
-        {state?.success === false && (
-          <p className="text-sm text-destructive" role="alert">
+        {state?.success === false && (state.error || state.field === "phone") && (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+          >
             {state.field === "phone" ? t("phoneError") : state.error}
-          </p>
+          </div>
         )}
 
         {state?.success && (
-          <p className="text-sm text-success" role="status">
-            {t("saved")}
-          </p>
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-success/30 bg-success-subtle px-4 py-3 text-sm font-medium text-success"
+          >
+            <IconCheck className="h-4 w-4 shrink-0" />
+            <span>{t("saved")}</span>
+          </div>
         )}
 
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-primary px-4 py-2 font-medium text-white transition hover:bg-primary/90 disabled:opacity-50"
+          className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-deep disabled:opacity-50"
         >
           {pending ? `${t("save")}…` : t("save")}
         </button>

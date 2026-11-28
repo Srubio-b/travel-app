@@ -1,11 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState } from "react";
-
-/* ──────────────────────────────────────────────
- * Types
- * ────────────────────────────────────────────── */
+import { useRef, useState, useTransition } from "react";
 
 export type UploadResult = {
   success: boolean;
@@ -15,19 +11,10 @@ export type UploadResult = {
 };
 
 export type ImageUploaderProps = {
-  /** Initial image URL (edit mode) */
   initialUrl?: string;
-  /**
-   * Server Action that receives the selected file via FormData and returns
-   * an UploadResult with the public URL and relative path on success.
-   *
-   * The Server Action signature follows the useActionState convention:
-   *   (prev: UploadResult | null, formData: FormData) => Promise<UploadResult>
-   */
   action: (prev: UploadResult | null, formData: FormData) => Promise<UploadResult>;
-  /** Called when an upload succeeds — receives the public URL and relative path */
   onSuccess?: (info: { url: string; path: string }) => void;
-  /** Translated labels forwarded from parent */
+  onRemove?: () => void;
   labels: {
     upload: string;
     change: string;
@@ -37,42 +24,61 @@ export type ImageUploaderProps = {
   };
 };
 
-/* ──────────────────────────────────────────────
- * Component
- * ────────────────────────────────────────────── */
-
-export function ImageUploader({ initialUrl, action, onSuccess, labels }: ImageUploaderProps) {
+/**
+ * Single-image uploader using imperative Server Action invocation (no nested <form>).
+ */
+export function ImageUploader({
+  initialUrl,
+  action,
+  onSuccess,
+  onRemove,
+  labels,
+}: ImageUploaderProps) {
   const [preview, setPreview] = useState<string | null>(initialUrl ?? null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-
-  const [state, formAction, isPending] = useActionState(action, null);
-
-  // Notify parent when upload succeeds
-  if (state?.success && state.url && state.path && state.url !== preview) {
-    setPreview(state.url);
-    setSelectedFile(null);
-    onSuccess?.({ url: state.url, path: state.path });
-  }
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    setSelectedFile(file);
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => setPreview(reader.result as string);
-      reader.readAsDataURL(file);
-    }
+    setError(null);
+    const localPreview = URL.createObjectURL(file);
+    setPreview(localPreview);
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    startTransition(async () => {
+      const result = await action(null, formData);
+      URL.revokeObjectURL(localPreview);
+
+      if (result.success && result.url && result.path) {
+        setPreview(result.url);
+        onSuccess?.({ url: result.url, path: result.path });
+      } else {
+        setPreview(initialUrl ?? null);
+        setError(result.error ?? "Error al subir la imagen.");
+      }
+
+      if (inputRef.current) {
+        inputRef.current.value = "";
+      }
+    });
   };
 
   const handleRemove = () => {
     setPreview(null);
-    setSelectedFile(null);
+    setError(null);
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+    onRemove?.();
   };
 
   return (
     <div className="space-y-3">
-      {/* ── Preview ──────────────────────────── */}
       {preview ? (
         <div className="relative inline-block h-40 w-60">
           <Image
@@ -81,52 +87,47 @@ export function ImageUploader({ initialUrl, action, onSuccess, labels }: ImageUp
             width={240}
             height={160}
             unoptimized={preview.startsWith("data:") || preview.startsWith("blob:")}
-            className="rounded-lg border border-border object-cover"
+            className="h-40 w-60 rounded-lg border border-border object-cover"
           />
           <button
             type="button"
             onClick={handleRemove}
-            className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-bg text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-fg"
+            disabled={isPending}
+            className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-bg text-xs text-muted-foreground transition-colors hover:bg-destructive-subtle hover:text-destructive disabled:opacity-50"
             aria-label={labels.remove}
           >
             &times;
           </button>
         </div>
       ) : (
-        <div className="flex h-40 w-60 items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 text-sm text-muted-foreground">
+        <div className="flex h-40 w-60 items-center justify-center rounded-lg border-2 border-dashed border-border bg-surface-subtle text-sm text-muted-foreground">
           {labels.upload}
         </div>
       )}
 
-      {/* ── Form ─────────────────────────────── */}
-      <form action={formAction} className="flex items-center gap-3">
-        <label className="cursor-pointer rounded-lg border border-border px-4 py-2 text-sm font-medium text-fg transition-colors hover:bg-muted">
-          {preview ? labels.change : labels.upload}
+      <div className="flex flex-wrap items-center gap-3">
+        <label
+          className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-fg transition-colors hover:bg-surface-subtle ${
+            isPending ? "pointer-events-none opacity-60" : ""
+          }`}
+        >
+          <span>{isPending ? labels.uploading : preview ? labels.change : labels.upload}</span>
           <input
+            ref={inputRef}
             type="file"
-            name="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
+            accept="image/png,image/jpeg,image/webp"
             onChange={handleFileChange}
+            disabled={isPending}
             className="sr-only"
           />
         </label>
 
-        {selectedFile && (
-          <button
-            type="submit"
-            disabled={isPending}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isPending ? labels.uploading : labels.upload}
-          </button>
-        )}
-
-        {state?.error && (
+        {error && (
           <span className="text-sm text-destructive" role="alert">
-            {state.error}
+            {error}
           </span>
         )}
-      </form>
+      </div>
     </div>
   );
 }

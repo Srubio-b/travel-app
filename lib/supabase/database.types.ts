@@ -6,6 +6,90 @@ export type Database = {
   };
   public: {
     Tables: {
+      bookings: {
+        Row: {
+          amount_paid_cop: number;
+          booking_code: string;
+          client_document: string | null;
+          client_email: string;
+          client_name: string;
+          client_phone: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          departure_id: string | null;
+          deposit_cop: number;
+          id: string;
+          internal_notes: string | null;
+          package_id: string;
+          status: string;
+          total_cop: number;
+          travel_date: string | null;
+          travelers_count: number;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          amount_paid_cop?: number;
+          booking_code: string;
+          client_document?: string | null;
+          client_email: string;
+          client_name: string;
+          client_phone: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          departure_id?: string | null;
+          deposit_cop: number;
+          id?: string;
+          internal_notes?: string | null;
+          package_id: string;
+          status?: string;
+          total_cop: number;
+          travel_date?: string | null;
+          travelers_count?: number;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          amount_paid_cop?: number;
+          booking_code?: string;
+          client_document?: string | null;
+          client_email?: string;
+          client_name?: string;
+          client_phone?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          departure_id?: string | null;
+          deposit_cop?: number;
+          id?: string;
+          internal_notes?: string | null;
+          package_id?: string;
+          status?: string;
+          total_cop?: number;
+          travel_date?: string | null;
+          travelers_count?: number;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bookings_departure_id_fkey";
+            columns: ["departure_id"];
+            isOneToOne: false;
+            referencedRelation: "package_departures";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bookings_package_id_fkey";
+            columns: ["package_id"];
+            isOneToOne: false;
+            referencedRelation: "travel_packages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       client_trips: {
         Row: {
           booking_date: string;
@@ -69,6 +153,7 @@ export type Database = {
           created_at: string;
           deleted_at: string | null;
           description: string | null;
+          hero_image_url: string | null;
           id: string;
           image_url: string | null;
           is_active: boolean;
@@ -78,12 +163,14 @@ export type Database = {
           region: string | null;
           slug: string;
           updated_at: string;
+          video_url: string | null;
         };
         Insert: {
           country: string;
           created_at?: string;
           deleted_at?: string | null;
           description?: string | null;
+          hero_image_url?: string | null;
           id?: string;
           image_url?: string | null;
           is_active?: boolean;
@@ -93,12 +180,14 @@ export type Database = {
           region?: string | null;
           slug: string;
           updated_at?: string;
+          video_url?: string | null;
         };
         Update: {
           country?: string;
           created_at?: string;
           deleted_at?: string | null;
           description?: string | null;
+          hero_image_url?: string | null;
           id?: string;
           image_url?: string | null;
           is_active?: boolean;
@@ -108,8 +197,59 @@ export type Database = {
           region?: string | null;
           slug?: string;
           updated_at?: string;
+          video_url?: string | null;
         };
         Relationships: [];
+      };
+      package_departures: {
+        Row: {
+          booked_seats: number;
+          created_at: string;
+          departure_date: string;
+          id: string;
+          notes: string | null;
+          package_id: string;
+          price_override_cop: number | null;
+          return_date: string | null;
+          status: string;
+          total_seats: number;
+          updated_at: string;
+        };
+        Insert: {
+          booked_seats?: number;
+          created_at?: string;
+          departure_date: string;
+          id?: string;
+          notes?: string | null;
+          package_id: string;
+          price_override_cop?: number | null;
+          return_date?: string | null;
+          status?: string;
+          total_seats: number;
+          updated_at?: string;
+        };
+        Update: {
+          booked_seats?: number;
+          created_at?: string;
+          departure_date?: string;
+          id?: string;
+          notes?: string | null;
+          package_id?: string;
+          price_override_cop?: number | null;
+          return_date?: string | null;
+          status?: string;
+          total_seats?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "package_departures_package_id_fkey";
+            columns: ["package_id"];
+            isOneToOne: false;
+            referencedRelation: "travel_packages";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       package_destinations: {
         Row: {
@@ -182,6 +322,59 @@ export type Database = {
           },
         ];
       };
+      payments: {
+        Row: {
+          amount_cop: number;
+          booking_id: string;
+          created_at: string;
+          currency: string;
+          id: string;
+          kind: string;
+          paid_at: string | null;
+          provider: string;
+          provider_reference: string;
+          provider_transaction_id: string | null;
+          raw_webhook_payload: Json | null;
+          status: string;
+        };
+        Insert: {
+          amount_cop: number;
+          booking_id: string;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          kind: string;
+          paid_at?: string | null;
+          provider?: string;
+          provider_reference: string;
+          provider_transaction_id?: string | null;
+          raw_webhook_payload?: Json | null;
+          status?: string;
+        };
+        Update: {
+          amount_cop?: number;
+          booking_id?: string;
+          created_at?: string;
+          currency?: string;
+          id?: string;
+          kind?: string;
+          paid_at?: string | null;
+          provider?: string;
+          provider_reference?: string;
+          provider_transaction_id?: string | null;
+          raw_webhook_payload?: Json | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payments_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -212,6 +405,51 @@ export type Database = {
           id?: string;
           phone?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      providers: {
+        Row: {
+          commission_pct: number | null;
+          contact_email: string | null;
+          contact_name: string | null;
+          contact_phone: string | null;
+          created_at: string;
+          deleted_at: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          notes: string | null;
+          updated_at: string;
+          website_url: string | null;
+        };
+        Insert: {
+          commission_pct?: number | null;
+          contact_email?: string | null;
+          contact_name?: string | null;
+          contact_phone?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          notes?: string | null;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          commission_pct?: number | null;
+          contact_email?: string | null;
+          contact_name?: string | null;
+          contact_phone?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          notes?: string | null;
+          updated_at?: string;
+          website_url?: string | null;
         };
         Relationships: [];
       };
@@ -274,56 +512,162 @@ export type Database = {
         };
         Relationships: [];
       };
+      travel_guides: {
+        Row: {
+          content: string;
+          cover_image_url: string | null;
+          created_at: string;
+          deleted_at: string | null;
+          destination_id: string | null;
+          excerpt: string;
+          id: string;
+          is_active: boolean;
+          meta_description: string | null;
+          meta_title: string | null;
+          published_at: string | null;
+          reading_time_min: number;
+          slug: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          content: string;
+          cover_image_url?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+          destination_id?: string | null;
+          excerpt: string;
+          id?: string;
+          is_active?: boolean;
+          meta_description?: string | null;
+          meta_title?: string | null;
+          published_at?: string | null;
+          reading_time_min?: number;
+          slug: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          content?: string;
+          cover_image_url?: string | null;
+          created_at?: string;
+          deleted_at?: string | null;
+          destination_id?: string | null;
+          excerpt?: string;
+          id?: string;
+          is_active?: boolean;
+          meta_description?: string | null;
+          meta_title?: string | null;
+          published_at?: string | null;
+          reading_time_min?: number;
+          slug?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "travel_guides_destination_id_fkey";
+            columns: ["destination_id"];
+            isOneToOne: false;
+            referencedRelation: "destinations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       travel_packages: {
         Row: {
           created_at: string;
           deleted_at: string | null;
+          departure_city: string | null;
           description: string;
           duration_days: number;
           id: string;
+          includes_flights: boolean;
           is_active: boolean;
           is_national: boolean;
+          itinerary: Json;
+          meta_description: string | null;
+          meta_title: string | null;
+          min_travelers: number;
           price: number;
+          provider_id: string | null;
           published_at: string | null;
+          season_label: string | null;
           slug: string;
+          tags: string[];
           title: string;
           updated_at: string;
+          valid_from: string | null;
+          valid_until: string | null;
+          video_url: string | null;
           what_excludes: string | null;
           what_includes: string | null;
         };
         Insert: {
           created_at?: string;
           deleted_at?: string | null;
+          departure_city?: string | null;
           description: string;
           duration_days: number;
           id?: string;
+          includes_flights?: boolean;
           is_active?: boolean;
           is_national: boolean;
+          itinerary?: Json;
+          meta_description?: string | null;
+          meta_title?: string | null;
+          min_travelers?: number;
           price: number;
+          provider_id?: string | null;
           published_at?: string | null;
+          season_label?: string | null;
           slug: string;
+          tags?: string[];
           title: string;
           updated_at?: string;
+          valid_from?: string | null;
+          valid_until?: string | null;
+          video_url?: string | null;
           what_excludes?: string | null;
           what_includes?: string | null;
         };
         Update: {
           created_at?: string;
           deleted_at?: string | null;
+          departure_city?: string | null;
           description?: string;
           duration_days?: number;
           id?: string;
+          includes_flights?: boolean;
           is_active?: boolean;
           is_national?: boolean;
+          itinerary?: Json;
+          meta_description?: string | null;
+          meta_title?: string | null;
+          min_travelers?: number;
           price?: number;
+          provider_id?: string | null;
           published_at?: string | null;
+          season_label?: string | null;
           slug?: string;
+          tags?: string[];
           title?: string;
           updated_at?: string;
+          valid_from?: string | null;
+          valid_until?: string | null;
+          video_url?: string | null;
           what_excludes?: string | null;
           what_includes?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "travel_packages_provider_id_fkey";
+            columns: ["provider_id"];
+            isOneToOne: false;
+            referencedRelation: "providers";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       user_roles: {
         Row: {
@@ -351,12 +695,62 @@ export type Database = {
           },
         ];
       };
+      whatsapp_events: {
+        Row: {
+          created_at: string;
+          destination_slug: string | null;
+          event_type: string;
+          id: string;
+          locale: string;
+          package_id: string | null;
+          package_slug: string | null;
+          page_path: string | null;
+          source: string;
+        };
+        Insert: {
+          created_at?: string;
+          destination_slug?: string | null;
+          event_type?: string;
+          id?: string;
+          locale?: string;
+          package_id?: string | null;
+          package_slug?: string | null;
+          page_path?: string | null;
+          source: string;
+        };
+        Update: {
+          created_at?: string;
+          destination_slug?: string | null;
+          event_type?: string;
+          id?: string;
+          locale?: string;
+          package_id?: string | null;
+          package_slug?: string | null;
+          page_path?: string | null;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_events_package_id_fkey";
+            columns: ["package_id"];
+            isOneToOne: false;
+            referencedRelation: "travel_packages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      reserve_departure_seats: {
+        Args: {
+          p_departure_id: string;
+          p_seats: number;
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;

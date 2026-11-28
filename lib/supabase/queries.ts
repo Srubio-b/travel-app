@@ -3,17 +3,33 @@ import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import type { PackageItineraryDay } from "@/types";
 import { SupabaseQueryError, classifySupabaseError, mapSupabaseError } from "@/lib/supabase/errors";
 import { logQueryError } from "@/lib/logger";
 
-/**
- * Thrown when a Supabase query fails for reasons other than "not found"
- * (network blip, RLS misconfiguration, transient DB error, etc). Callers
- * should let this propagate to the route's error boundary instead of
- * treating it the same as a genuine 404 — a silent 404 on a real backend
- * failure is worse for SEO/monitoring than a visible error.
- */
 export { SupabaseQueryError };
+export type { PackageItineraryDay };
+
+function parseItinerary(raw: unknown): PackageItineraryDay[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (item): item is PackageItineraryDay =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as PackageItineraryDay).day === "number" &&
+        typeof (item as PackageItineraryDay).title === "string" &&
+        typeof (item as PackageItineraryDay).description === "string",
+    )
+    .sort((a, b) => a.day - b.day);
+}
+
+function resolveStorageMediaUrl(supabase: SupabaseClient<Database>, pathOrUrl: string): string {
+  if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
+    return pathOrUrl;
+  }
+  return supabase.storage.from("package-images").getPublicUrl(pathOrUrl).data.publicUrl;
+}
 
 export type PackageDestinationSummary = {
   slug: string;
@@ -28,6 +44,8 @@ export type PackageCardData = {
   price: number;
   durationDays: number;
   isNational: boolean;
+  includesFlights: boolean;
+  tags: string[];
   primaryImage: { url: string; altText: string | null } | null;
   destinations: PackageDestinationSummary[];
 };
@@ -44,6 +62,8 @@ type ListPackagesRow = {
   price: number;
   duration_days: number;
   is_national: boolean;
+  includes_flights?: boolean | null;
+  tags?: string[] | null;
   package_images: {
     url: string;
     alt_text: string | null;
@@ -64,11 +84,6 @@ function assertListPackagesRow(value: unknown): asserts value is ListPackagesRow
   }
 }
 
-/**
- * Lists active, published packages for the public catalog grid.
- * Optionally filters by `tipo` (nacional | internacional).
- * Resolves storage paths to public URLs via the `package-images` bucket.
- */
 export const listPackages = cache(async function listPackages(
   supabase: SupabaseClient<Database>,
   options?: ListPackagesOptions,
@@ -77,7 +92,7 @@ export const listPackages = cache(async function listPackages(
     .from("travel_packages")
     .select(
       `
-      id, title, slug, price, duration_days, is_national,
+      *,
       package_images (url, alt_text, is_primary),
       package_destinations (
         destinations ( slug, name, country )
@@ -120,7 +135,7 @@ export const listPackages = cache(async function listPackages(
     const primary = images.find((img) => img.is_primary) ?? images[0] ?? null;
     const primaryImage = primary
       ? {
-          url: supabase.storage.from("package-images").getPublicUrl(primary.url).data.publicUrl,
+          url: resolveStorageMediaUrl(supabase, primary.url),
           altText: primary.alt_text,
         }
       : null;
@@ -136,6 +151,8 @@ export const listPackages = cache(async function listPackages(
       price: row.price,
       durationDays: row.duration_days,
       isNational: row.is_national,
+      includesFlights: Boolean(row.includes_flights),
+      tags: Array.isArray(row.tags) ? row.tags : [],
       primaryImage,
       destinations,
     };
@@ -156,10 +173,31 @@ export type PackageDetailData = {
   price: number;
   durationDays: number;
   isNational: boolean;
+  includesFlights: boolean;
+  tags: string[];
   whatIncludes: string | null;
   whatExcludes: string | null;
+  videoUrl: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  departureCity: string | null;
+  seasonLabel: string | null;
+  validFrom: string | null;
+  validUntil: string | null;
+  minTravelers: number;
+  itinerary: PackageItineraryDay[];
   images: PackageImage[];
   destinations: PackageDestinationSummary[];
+  departures: {
+    id: string;
+    departureDate: string;
+    returnDate: string | null;
+    totalSeats: number;
+    bookedSeats: number;
+    priceOverrideCop: number | null;
+    status: string;
+    notes: string | null;
+  }[];
 };
 
 type PackageDetailRow = {
@@ -170,8 +208,19 @@ type PackageDetailRow = {
   price: number;
   duration_days: number;
   is_national: boolean;
+  includes_flights?: boolean | null;
+  tags?: string[] | null;
   what_includes: string | null;
   what_excludes: string | null;
+  video_url?: string | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  departure_city?: string | null;
+  season_label?: string | null;
+  valid_from?: string | null;
+  valid_until?: string | null;
+  min_travelers?: number | null;
+  itinerary?: unknown;
   package_images: {
     url: string;
     alt_text: string | null;
@@ -189,11 +238,6 @@ type PackageDetailRow = {
   }[];
 };
 
-/**
- * Fetches a single active, published package by slug for the detail page,
- * including its full image gallery and included destinations.
- * Returns null when not found, inactive, or not yet published.
- */
 export const getPackageBySlug = cache(async function getPackageBySlug(
   supabase: SupabaseClient<Database>,
   slug: string,
@@ -202,8 +246,7 @@ export const getPackageBySlug = cache(async function getPackageBySlug(
     .from("travel_packages")
     .select(
       `
-      id, title, slug, description, price, duration_days, is_national,
-      what_includes, what_excludes,
+      *,
       package_images (url, alt_text, is_primary, display_order),
       package_destinations (
         destinations ( slug, name, country, is_active, deleted_at )
@@ -233,7 +276,7 @@ export const getPackageBySlug = cache(async function getPackageBySlug(
     .slice()
     .sort((a, b) => a.display_order - b.display_order)
     .map((img) => ({
-      url: supabase.storage.from("package-images").getPublicUrl(img.url).data.publicUrl,
+      url: resolveStorageMediaUrl(supabase, img.url),
       altText: img.alt_text,
       isPrimary: img.is_primary,
     }));
@@ -244,6 +287,32 @@ export const getPackageBySlug = cache(async function getPackageBySlug(
     .filter((d) => d.is_active && d.deleted_at === null)
     .map(({ slug, name, country }) => ({ slug, name, country }));
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const { data: departureRows, error: departureError } = await supabase
+    .from("package_departures")
+    .select(
+      "id, departure_date, return_date, total_seats, booked_seats, price_override_cop, status, notes",
+    )
+    .eq("package_id", data.id)
+    .in("status", ["open", "sold_out"])
+    .gte("departure_date", todayIso)
+    .order("departure_date", { ascending: true });
+
+  const departuresMissing = departureError?.code === "42P01" || departureError?.code === "PGRST205";
+
+  const departures = departuresMissing
+    ? []
+    : (departureRows ?? []).map((dep) => ({
+        id: dep.id,
+        departureDate: dep.departure_date,
+        returnDate: dep.return_date,
+        totalSeats: dep.total_seats,
+        bookedSeats: dep.booked_seats,
+        priceOverrideCop: dep.price_override_cop,
+        status: dep.status,
+        notes: dep.notes,
+      }));
+
   return {
     id: data.id,
     title: data.title,
@@ -252,10 +321,22 @@ export const getPackageBySlug = cache(async function getPackageBySlug(
     price: data.price,
     durationDays: data.duration_days,
     isNational: data.is_national,
+    includesFlights: Boolean(data.includes_flights),
+    tags: Array.isArray(data.tags) ? data.tags : [],
     whatIncludes: data.what_includes,
     whatExcludes: data.what_excludes,
+    videoUrl: data.video_url ? resolveStorageMediaUrl(supabase, data.video_url) : null,
+    metaTitle: data.meta_title ?? null,
+    metaDescription: data.meta_description ?? null,
+    departureCity: data.departure_city ?? null,
+    seasonLabel: data.season_label ?? null,
+    validFrom: data.valid_from ?? null,
+    validUntil: data.valid_until ?? null,
+    minTravelers: data.min_travelers ?? 1,
+    itinerary: parseItinerary(data.itinerary),
     images,
     destinations,
+    departures,
   };
 });
 
@@ -265,6 +346,8 @@ export type DestinationPackageSummary = {
   price: number;
   durationDays: number;
   isNational: boolean;
+  includesFlights: boolean;
+  tags: string[];
   primaryImage: { url: string; altText: string | null } | null;
 };
 
@@ -274,8 +357,14 @@ export type DestinationDetailData = {
   name: string;
   country: string;
   region: string | null;
+  isNational: boolean;
   description: string | null;
   imageUrl: string | null;
+  heroImageUrl: string | null;
+  videoUrl: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  galleryImages: PackageImage[];
   packages: DestinationPackageSummary[];
 };
 
@@ -287,6 +376,10 @@ type DestinationDetailRow = {
   region: string | null;
   description: string | null;
   image_url: string | null;
+  hero_image_url?: string | null;
+  video_url?: string | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
   package_destinations: {
     travel_packages: {
       slug: string;
@@ -294,6 +387,8 @@ type DestinationDetailRow = {
       price: number;
       duration_days: number;
       is_national: boolean;
+      includes_flights?: boolean | null;
+      tags?: string[] | null;
       is_active: boolean;
       published_at: string | null;
       deleted_at: string | null;
@@ -306,11 +401,6 @@ type DestinationDetailRow = {
   }[];
 };
 
-/**
- * Fetches a single active destination by slug for the landing page,
- * including active published packages that include this destination.
- * Returns null when not found or inactive.
- */
 export const getDestinationBySlug = cache(async function getDestinationBySlug(
   supabase: SupabaseClient<Database>,
   slug: string,
@@ -319,10 +409,11 @@ export const getDestinationBySlug = cache(async function getDestinationBySlug(
     .from("destinations")
     .select(
       `
-      id, slug, name, country, region, description, image_url,
+      *,
       package_destinations (
         travel_packages (
           slug, title, price, duration_days, is_national,
+          includes_flights, tags,
           is_active, published_at, deleted_at,
           package_images (url, alt_text, is_primary)
         )
@@ -347,7 +438,7 @@ export const getDestinationBySlug = cache(async function getDestinationBySlug(
   if (!data) return null;
 
   const now = new Date().toISOString();
-  const packages = (data.package_destinations ?? [])
+  const activePackages = (data.package_destinations ?? [])
     .map((pd) => pd.travel_packages)
     .filter(
       (tp): tp is NonNullable<typeof tp> =>
@@ -356,26 +447,62 @@ export const getDestinationBySlug = cache(async function getDestinationBySlug(
         tp.published_at !== null &&
         tp.published_at <= now &&
         tp.deleted_at === null,
-    )
-    .map((tp) => {
-      const images = tp.package_images ?? [];
-      const primary = images.find((img) => img.is_primary) ?? images[0] ?? null;
-      const primaryImage = primary
-        ? {
-            url: supabase.storage.from("package-images").getPublicUrl(primary.url).data.publicUrl,
-            altText: primary.alt_text,
-          }
-        : null;
+    );
 
-      return {
-        slug: tp.slug,
-        title: tp.title,
-        price: tp.price,
-        durationDays: tp.duration_days,
-        isNational: tp.is_national,
-        primaryImage,
-      };
+  const packages = activePackages.map((tp) => {
+    const images = tp.package_images ?? [];
+    const primary = images.find((img) => img.is_primary) ?? images[0] ?? null;
+    const primaryImage = primary
+      ? {
+          url: resolveStorageMediaUrl(supabase, primary.url),
+          altText: primary.alt_text,
+        }
+      : null;
+
+    return {
+      slug: tp.slug,
+      title: tp.title,
+      price: tp.price,
+      durationDays: tp.duration_days,
+      isNational: tp.is_national,
+      includesFlights: Boolean(tp.includes_flights),
+      tags: Array.isArray(tp.tags) ? tp.tags : [],
+      primaryImage,
+    };
+  });
+
+  const resolvedImageUrl = data.image_url ? resolveStorageMediaUrl(supabase, data.image_url) : null;
+  const resolvedHeroImageUrl = data.hero_image_url
+    ? resolveStorageMediaUrl(supabase, data.hero_image_url)
+    : null;
+
+  const galleryMap = new Map<string, PackageImage>();
+  if (resolvedHeroImageUrl) {
+    galleryMap.set(resolvedHeroImageUrl, {
+      url: resolvedHeroImageUrl,
+      altText: `${data.name}, ${data.country}`,
+      isPrimary: true,
     });
+  }
+  if (resolvedImageUrl && !galleryMap.has(resolvedImageUrl)) {
+    galleryMap.set(resolvedImageUrl, {
+      url: resolvedImageUrl,
+      altText: data.name,
+      isPrimary: galleryMap.size === 0,
+    });
+  }
+  for (const tp of activePackages) {
+    for (const img of tp.package_images ?? []) {
+      const resolved = resolveStorageMediaUrl(supabase, img.url);
+      if (!galleryMap.has(resolved) && galleryMap.size < 12) {
+        galleryMap.set(resolved, {
+          url: resolved,
+          altText: img.alt_text ?? data.name,
+          isPrimary: false,
+        });
+      }
+    }
+  }
 
   return {
     id: data.id,
@@ -383,10 +510,14 @@ export const getDestinationBySlug = cache(async function getDestinationBySlug(
     name: data.name,
     country: data.country,
     region: data.region,
+    isNational: data.country.trim().toLowerCase() === "colombia",
     description: data.description,
-    imageUrl: data.image_url
-      ? supabase.storage.from("package-images").getPublicUrl(data.image_url).data.publicUrl
-      : null,
+    imageUrl: resolvedImageUrl,
+    heroImageUrl: resolvedHeroImageUrl,
+    videoUrl: data.video_url ? resolveStorageMediaUrl(supabase, data.video_url) : null,
+    metaTitle: data.meta_title ?? null,
+    metaDescription: data.meta_description ?? null,
+    galleryImages: Array.from(galleryMap.values()),
     packages,
   };
 });
@@ -394,28 +525,34 @@ export const getDestinationBySlug = cache(async function getDestinationBySlug(
 export type ActiveSlugs = {
   packages: { slug: string; updatedAt: string }[];
   destinations: { slug: string; updatedAt: string }[];
+  guides: { slug: string; updatedAt: string }[];
 };
 
-/**
- * Fetches all active, published package slugs and active destination slugs.
- * Used to build the dynamic sitemap with hreflang alternates.
- */
 export const getAllActiveSlugs = cache(async function getAllActiveSlugs(
   supabase: SupabaseClient<Database>,
 ): Promise<ActiveSlugs> {
-  const [packagesResult, destinationsResult] = await Promise.all([
+  const nowIso = new Date().toISOString();
+  const [packagesResult, destinationsResult, guidesResult] = await Promise.all([
     supabase
       .from("travel_packages")
       .select("slug, updated_at")
       .eq("is_active", true)
       .not("published_at", "is", null)
-      .lte("published_at", new Date().toISOString())
+      .lte("published_at", nowIso)
       .is("deleted_at", null)
       .returns<{ slug: string; updated_at: string }[]>(),
     supabase
       .from("destinations")
       .select("slug, updated_at")
       .eq("is_active", true)
+      .is("deleted_at", null)
+      .returns<{ slug: string; updated_at: string }[]>(),
+    supabase
+      .from("travel_guides")
+      .select("slug, updated_at")
+      .eq("is_active", true)
+      .not("published_at", "is", null)
+      .lte("published_at", nowIso)
       .is("deleted_at", null)
       .returns<{ slug: string; updated_at: string }[]>(),
   ]);
@@ -438,6 +575,12 @@ export const getAllActiveSlugs = cache(async function getAllActiveSlugs(
     );
   }
 
+  const guidesMissing =
+    guidesResult.error?.code === "42P01" || guidesResult.error?.code === "PGRST205";
+  if (guidesResult.error && !guidesMissing) {
+    logQueryError("getAllActiveSlugs:guides", guidesResult.error);
+  }
+
   return {
     packages: (packagesResult.data ?? []).map((row) => ({
       slug: row.slug,
@@ -447,6 +590,134 @@ export const getAllActiveSlugs = cache(async function getAllActiveSlugs(
       slug: row.slug,
       updatedAt: row.updated_at,
     })),
+    guides: (guidesResult.error ? [] : (guidesResult.data ?? [])).map((row) => ({
+      slug: row.slug,
+      updatedAt: row.updated_at,
+    })),
+  };
+});
+
+export type GuideCardData = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  coverImageUrl: string | null;
+  readingTimeMin: number;
+  publishedAt: string | null;
+  destination: { slug: string; name: string; country: string } | null;
+};
+
+export type GuideDetailData = GuideCardData & {
+  content: string;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  updatedAt: string;
+};
+
+type RawPublicGuideRow = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  cover_image_url: string | null;
+  reading_time_min: number;
+  meta_title: string | null;
+  meta_description: string | null;
+  published_at: string | null;
+  updated_at: string;
+  destinations: { slug: string; name: string; country: string } | null;
+};
+
+export const listGuides = cache(async function listGuides(
+  supabase: SupabaseClient<Database>,
+  options?: { limit?: number },
+): Promise<GuideCardData[]> {
+  let query = supabase
+    .from("travel_guides")
+    .select(
+      `
+      id, slug, title, excerpt, cover_image_url, reading_time_min, published_at,
+      destinations ( slug, name, country )
+    `,
+    )
+    .eq("is_active", true)
+    .not("published_at", "is", null)
+    .lte("published_at", new Date().toISOString())
+    .is("deleted_at", null)
+    .order("published_at", { ascending: false });
+
+  if (options?.limit) {
+    query = query.limit(options.limit);
+  }
+
+  const { data, error } = await query.returns<Omit<RawPublicGuideRow, "content">[]>();
+
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") return [];
+    logQueryError("listGuides", error);
+    return [];
+  }
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    coverImageUrl: row.cover_image_url
+      ? resolveStorageMediaUrl(supabase, row.cover_image_url)
+      : null,
+    readingTimeMin: row.reading_time_min,
+    publishedAt: row.published_at,
+    destination: row.destinations,
+  }));
+});
+
+export const getGuideBySlug = cache(async function getGuideBySlug(
+  supabase: SupabaseClient<Database>,
+  slug: string,
+): Promise<GuideDetailData | null> {
+  const { data, error } = await supabase
+    .from("travel_guides")
+    .select(
+      `
+      id, slug, title, excerpt, content, cover_image_url, reading_time_min,
+      meta_title, meta_description, published_at, updated_at,
+      destinations ( slug, name, country )
+    `,
+    )
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .not("published_at", "is", null)
+    .lte("published_at", new Date().toISOString())
+    .is("deleted_at", null)
+    .maybeSingle()
+    .returns<RawPublicGuideRow>();
+
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") return null;
+    logQueryError("getGuideBySlug", error);
+    return null;
+  }
+
+  if (!data) return null;
+
+  return {
+    id: data.id,
+    slug: data.slug,
+    title: data.title,
+    excerpt: data.excerpt,
+    content: data.content,
+    coverImageUrl: data.cover_image_url
+      ? resolveStorageMediaUrl(supabase, data.cover_image_url)
+      : null,
+    readingTimeMin: data.reading_time_min,
+    metaTitle: data.meta_title,
+    metaDescription: data.meta_description,
+    publishedAt: data.published_at,
+    updatedAt: data.updated_at,
+    destination: data.destinations,
   };
 });
 
@@ -455,8 +726,10 @@ export type DestinationCardData = {
   name: string;
   country: string;
   region: string | null;
+  isNational: boolean;
   description: string | null;
   imageUrl: string | null;
+  packageCount: number;
 };
 
 type ListDestinationsRow = {
@@ -466,18 +739,28 @@ type ListDestinationsRow = {
   region: string | null;
   description: string | null;
   image_url: string | null;
+  package_destinations: {
+    travel_packages: {
+      is_active: boolean;
+      published_at: string | null;
+      deleted_at: string | null;
+    } | null;
+  }[];
 };
 
-/**
- * Lists all active destinations for the destination listing page.
- * Includes a computed public storage URL for each destination's hero image.
- */
 export const listDestinations = cache(async function listDestinations(
   supabase: SupabaseClient<Database>,
 ): Promise<DestinationCardData[]> {
   const { data, error } = await supabase
     .from("destinations")
-    .select("slug, name, country, region, description, image_url")
+    .select(
+      `
+      slug, name, country, region, description, image_url,
+      package_destinations (
+        travel_packages ( is_active, published_at, deleted_at )
+      )
+    `,
+    )
     .eq("is_active", true)
     .is("deleted_at", null)
     .order("name", { ascending: true })
@@ -493,15 +776,29 @@ export const listDestinations = cache(async function listDestinations(
   }
 
   const rows = data ?? [];
+  const now = new Date().toISOString();
 
-  return rows.map((row) => ({
-    slug: row.slug,
-    name: row.name,
-    country: row.country,
-    region: row.region,
-    description: row.description,
-    imageUrl: row.image_url
-      ? supabase.storage.from("package-images").getPublicUrl(row.image_url).data.publicUrl
-      : null,
-  }));
+  return rows.map((row) => {
+    const packageCount = (row.package_destinations ?? []).filter((pd) => {
+      const tp = pd.travel_packages;
+      return (
+        tp !== null &&
+        tp.is_active &&
+        tp.published_at !== null &&
+        tp.published_at <= now &&
+        tp.deleted_at === null
+      );
+    }).length;
+
+    return {
+      slug: row.slug,
+      name: row.name,
+      country: row.country,
+      region: row.region,
+      isNational: row.country.trim().toLowerCase() === "colombia",
+      description: row.description,
+      imageUrl: row.image_url ? resolveStorageMediaUrl(supabase, row.image_url) : null,
+      packageCount,
+    };
+  });
 });

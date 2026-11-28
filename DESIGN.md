@@ -1,196 +1,118 @@
 ---
 name: L&A Viajes y Aventuras
-description: Catálogo editorial de viajes — portadas full-bleed, Playfair a escala y terracota precisa sobre papel real.
+description: Atlas Contemporáneo — plataforma de viajes contemporánea con paleta Coastal Deep & Sunlit Mineral, Bricolage Grotesque + Manrope y conversión directa vía WhatsApp.
 colors:
-  terracotta: "#b84a3a"
-  terracotta-deep: "oklch(0.42 0.12 28)"
-  terracotta-subtle: "oklch(0.93 0.025 30)"
-  on-primary: "oklch(0.99 0.005 60)"
-  paper: "oklch(0.985 0.002 60)"
-  ink: "oklch(0.15 0.005 60)"
-  surface: "oklch(0.99 0.002 60)"
-  border: "oklch(0.9 0.005 60)"
-  muted-foreground: "oklch(0.55 0.01 60 / 0.7)"
-  destructive: "oklch(0.58 0.18 25)"
-  success: "oklch(0.45 0.15 145)"
+  primary: "oklch(0.43 0.085 190)"
+  primary-deep: "oklch(0.34 0.075 190)"
+  primary-subtle: "oklch(0.94 0.025 188)"
+  primary-foreground: "oklch(0.99 0.004 180)"
+  accent: "oklch(0.65 0.145 55)"
+  accent-subtle: "oklch(0.96 0.03 65)"
+  accent-foreground: "oklch(0.28 0.07 45)"
+  bg: "oklch(0.98 0.004 180)"
+  fg: "oklch(0.19 0.02 205)"
+  surface: "oklch(1 0 0)"
+  surface-subtle: "oklch(0.95 0.008 180)"
+  border: "oklch(0.89 0.01 185)"
+  muted: "oklch(0.47 0.015 200)"
+  muted-foreground: "oklch(0.44 0.015 200)"
+  destructive: "oklch(0.55 0.19 25)"
+  success: "oklch(0.47 0.14 152)"
 typography:
   display:
-    fontFamily: "Playfair Display, Georgia, serif"
-    fontSize: "clamp(2.75rem, 6vw, 6rem)"
-    fontWeight: 600
-    lineHeight: 1.1
-    letterSpacing: "-0.02em"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.5rem, 5.5vw, 4.75rem)"
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: "-0.025em"
   headline:
-    fontFamily: "Playfair Display, Georgia, serif"
-    fontSize: "clamp(1.75rem, 3vw, 2.5rem)"
-    fontWeight: 600
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(1.875rem, 3.5vw, 3rem)"
+    fontWeight: 700
     lineHeight: 1.15
-    letterSpacing: "-0.01em"
+    letterSpacing: "-0.02em"
   title:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.3
   body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.7
   label:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 1.4
 rounded:
-  sm: "4px"
-  md: "8px"
-spacing:
-  section: "96px"
-  card-gap: "32px"
-  rhythm: "8px"
-components:
-  button-primary:
-    backgroundColor: "{colors.terracotta}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.sm}"
-    padding: "12px 32px"
-  button-primary-hover:
-    backgroundColor: "{colors.terracotta-deep}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.sm}"
-    padding: "12px 32px"
-  button-ghost:
-    backgroundColor: "transparent"
-    textColor: "{colors.terracotta}"
-    rounded: "{rounded.sm}"
-    padding: "12px 32px"
+  input: "12px"
+  button: "12px"
+  card: "16px"
+  spotlight: "24px"
+  pill: "9999px"
 ---
 
-# Design System: L&A Viajes y Aventuras
+# Design System: L&A Viajes y Aventuras — Atlas Contemporáneo
 
 ## Overview
 
-**Creative North Star: "La Revista del Viajero"**
+**Creative North Star: "Atlas Contemporáneo"**
 
-El sitio se lee como una revista de viajes premium: cada destino es una portada, cada sección una página editorial. La disciplina es Apple — aire, grilla, un solo CTA — y el calor es L&A — terracota y fotografía real de lugares que existen. Playfair Display da voz de magazine; Inter da voz de herramienta.
+Plataforma de viajes moderna inspirada en la claridad de productos digitales líderes en hospitalidad y turismo contemporáneo: fotografía inmersiva, arquitectura de búsqueda directa en portada, jerarquía asimétrica en catálogo y destinos, y conversión cálida vía WhatsApp sin fricción.
 
-El diseño jamás compite con la fotografía: le construye marco. Papel real de fondo, tipografía a escala, y la terracota usada con la escasez de una firma. El motion es preciso y explicativo: cada animación cuenta una relación (entrar, sumergirse, volver), nunca decora por reflejo.
+## Colors — Coastal Deep & Sunlit Mineral
 
-**Key Characteristics:**
+Todos los contrastes cumplen WCAG AA (≥ 4.5:1 texto normal, ≥ 3:1 texto grande) en modo claro y oscuro.
 
-- Portadas full-bleed con overlay editorial — la emoción vive en la foto, no en efectos.
-- Playfair Display solo en display/headline; Inter en todo lo demás.
-- Terracota como única voz de color de marca, con rareza deliberada.
-- Flat por defecto: la profundidad viene de capas de fotografía (diorama 2.5D) y tono, no de sombras.
-- Motion sutil-experto: ease-out exponencial, duraciones cortas, `prefers-reduced-motion` siempre.
+### Light Mode (`:root`)
 
-## Colors
+- **Primary (Deep Ocean Teal):** `oklch(0.43 0.085 190)` — acciones principales, enlaces activos, iconografía de marca.
+- **Primary Deep:** `oklch(0.34 0.075 190)` — estados hover/pressed.
+- **Primary Subtle:** `oklch(0.94 0.025 188)` — chips de alcance nacional, badges de sección, fondos de iconos.
+- **Accent (Golden-Hour Amber):** `oklch(0.65 0.145 55)` / **Subtle:** `oklch(0.96 0.03 65)` — badges internacionales y destacados.
+- **Background (`--bg`):** `oklch(0.98 0.004 180)` — alabastro mineral luminoso.
+- **Foreground (`--fg`):** `oklch(0.19 0.02 205)` — tinta oceánica profunda.
+- **Surface (`--surface`):** `oklch(1 0 0)` — tarjetas, sidebar de cotización, barra de búsqueda.
+- **Surface Subtle (`--surface-subtle`):** `oklch(0.95 0.008 180)` — bandas de contraste y segmentos inactivos.
+- **Border (`--border`):** `oklch(0.89 0.01 185)` — divisores finos de 1px.
 
-Una voz de marca sobre papel neutro real — sin paletas de moda, sin azules corporativos.
+### Dark Mode (`.dark`)
 
-### Primary
-
-- **Terracota editorial** (#b84a3a): CTA, estados activos, marcadores de énfasis. El color de L&A — se usa poco y donde importa.
-- **Terracota profunda** (oklch(0.42 0.12 28)): hover y pressed de acciones primarias.
-- **Terracota sutil** (oklch(0.93 0.025 30)): chips, tags y fondos de énfasis suaves.
-
-### Neutral
-
-- **Papel** (oklch(0.985 0.002 60)): fondo del cuerpo. Off-white neutro — nunca crema/beige de moda.
-- **Tinta** (oklch(0.15 0.005 60)): texto principal.
-- **Superficie** (oklch(0.99 0.002 60)): tarjetas y paneles.
-- **Borde** (oklch(0.9 0.005 60)): líneas y divisores.
-- **Texto secundario** (oklch(0.55 0.01 60 / 0.7)): metadatos y captions.
-
-### Semantic
-
-- **Destructive** (oklch(0.58 0.18 25)) y **Success** (oklch(0.45 0.15 145)): estados semánticos existentes; se conservan tal cual.
-
-### Named Rules
-
-**The One Voice Rule.** La terracota ocupa ≤10% de cualquier pantalla. Su rareza es su poder — si está en todo, no firma nada.
-
-**The Real Paper Rule.** El fondo es off-white neutro real (chroma ≈ 0). El calor de la marca lo llevan la fotografía y el acento, jamás un fondo beige.
+- **Background:** `oklch(0.14 0.014 205)` — pizarra oceánica nocturna.
+- **Foreground:** `oklch(0.94 0.006 180)`
+- **Surface:** `oklch(0.19 0.016 205)` / **Surface Subtle:** `oklch(0.23 0.018 205)`
+- **Primary:** `oklch(0.69 0.115 186)` — verde mar luminoso.
+- **Accent:** `oklch(0.75 0.135 60)`
 
 ## Typography
 
-**Display Font:** Playfair Display (Georgia, serif)
-**Body Font:** Inter (ui-sans-serif, system-ui)
+- **Display & Headings:** `Bricolage Grotesque` (weights 500–800) — geométrica con carácter contemporáneo y amigable.
+- **Editorial Accent:** `Instrument Serif` (regular & italic) — acentos poéticos de hospitalidad boutique en titulares, marquee y fichas de destino.
+- **Body & UI:** `Manrope` (weights 400–700) — limpia, de alta legibilidad en cifras (`tabular-nums` en precios COP) y controles de búsqueda.
 
-**Character:** Una revista que funciona como herramienta: serif con autoridad editorial para los titulares que emocionan, sans neutral para la UI que debe ser obvia.
+## Shapes & Elevation
 
-### Hierarchy
+- **Cards:** `rounded-2xl` (16px) con borde 1px (`border-border`), transición sutil de borde en hover (`hover:border-primary/45`).
+- **Spotlights & Conversion Panels:** `rounded-3xl` (24px).
+- **Inputs, Selects & Action Buttons:** `rounded-xl` (12px).
+- **Chips, Badges & Nav Pills:** `rounded-full`.
+- **Glassmorphism:** Reservado exclusivamente al header sticky (`bg-bg/85 backdrop-blur-md`), la barra buscadora del hero y la barra inferior móvil de conversión.
 
-- **Display** (Playfair 600, clamp(2.75rem, 6vw, 6rem), 1.1): titulares de portada — hero del home y de destinos.
-- **Headline** (Playfair 600, clamp(1.75rem, 3vw, 2.5rem), 1.15): títulos de sección y páginas de catálogo.
-- **Title** (Inter 600, 1.25rem, 1.3): títulos de cards y paneles.
-- **Body** (Inter 400, 1rem, 1.7): prosa. Línea máxima 65–75ch (`prose-content`).
-- **Label** (Inter 500, 0.875rem, 1.4): UI, botones, metadatos.
+## Key Component Inventory
 
-### Named Rules
+- **`components/shared/Icons.tsx`**: Set uniforme de iconos SVG (`strokeWidth={1.75}`).
+- **`components/shared/Logo.tsx`**: Emblema brújula-horizonte + wordmark `Bricolage Grotesque`.
+- **`components/layout/Header.tsx` & `HeaderClient.tsx` & `MobileMenu.tsx`**: Navegación sticky con estado activo, selector ES/EN segmentado, theme toggle circular y drawer móvil montado en `document.body` vía `createPortal`.
+- **`components/shared/SmoothScrollProvider.tsx`, `MagneticButton.tsx`, `TiltCard.tsx`**: Scroll inercial (`Lenis` + `GSAP ScrollTrigger`) con barra de progreso superior, botones magnéticos y tarjetas con micro-inclinación 3D en desktop (`pointer: fine`).
+- **`components/home/EditorialHero.tsx`, `EditorialMarquee.tsx`, `RetreatStackShowcase.tsx` & `InteractiveGlobeShowcase.tsx`**: Hero 100svh con fotografía editorial estática de alta resolución y parallax, header flotante transparente que transiciona al hacer scroll, cinta editorial infinita, tarjetas apiladas (`sticky stacking`) estilo lookbook `#retreats` y **Globo 3D WebGL (`cobe`)** con arcos desde Colombia y marcadores clicables conectado en vivo a los destinos reales.
+- **`components/layout/Footer.tsx`**: Cierre institucional sobrio con enlaces legales y aviso ESCNNA.
+- **`components/catalog/PackageCard.tsx`, `PackageFilter.tsx`, `PackageGrid.tsx`, `PackageGallery.tsx`**: Tarjetas de catálogo modernas, barra multi-filtro sincronizada con URL (`tipo`, `destino`, `q`, `sort`), y galería mosaico con lightbox accesible por teclado.
+- **`components/destinations/DestinationCardLink.tsx` & `DestinationHero.tsx`**: Tarjetas full-bleed con transición de inmersión (`DestinationTravelProvider`) y hero 2.5D parallax.
+- **`app/[locale]/auth/*` & `app/[locale]/mi-cuenta/*`**: Pantallas de autenticación split-screen y perfil de cliente integrado con `PublicLayout`.
 
-**The Ceiling Rule.** El display nunca supera 6rem. Si la portada grita, no comunica.
+## Motion & Accessibility
 
-**The Pairing Rule.** Playfair solo en display/headline. Nunca en UI, labels o formularios.
-
-## Layout
-
-Contenedor editorial único (`container-page`, max-w 72rem, padding 6/8/12). Secciones con ritmo generoso (py-24) y densidad baja. Móvil primero: mismo contenido, jerarquía vertical. El catálogo abandona la grilla uniforme: un destino feature + fila editorial scrollable. Vistas inmersivas usan `min-h-dvh`.
-
-## Elevation & Depth
-
-Flat por defecto — sin sombras en reposo. La profundidad la construyen las capas de fotografía (parallax diorama en páginas de detalle: cielo → paisaje → primer plano) y la separación tonal (papel vs superficie). El único material "vivo" permitido: la barra sticky con backdrop-blur.
-
-### Named Rules
-
-**The Flat-By-Default Rule.** Ninguna superficie proyecta sombra en reposo. El estado (hover/focus) responde con color y tono, no con elevación falsa.
-
-## Shapes
-
-Esquinas editoriales afiladas: 4px en botones e imágenes, 8px solo en superficies mayores. Las portadas full-bleed no llevan radius. Full-pill reservado a chips y badges. Bordes de 1px con el tono del papel.
-
-## Components
-
-### Buttons
-
-- **Shape:** rectángulo editorial (radius 4px), padding 12px 32px, label Inter 500.
-- **Primary:** fondo terracota + texto on-primary; hover → terracota profunda.
-- **Ghost:** borde 1px terracota + texto terracota; hover → fondo terracota + texto on-primary. Es el CTA de portada.
-- **Focus:** ring visible de 2px — nunca se elimina.
-
-### Chips
-
-- **Scope (nacional/internacional):** fondo terracota-sutil + texto tinta; seleccionado → terracota + on-primary.
-
-### Cards
-
-- **Destino/paquete:** imagen superior aspect 4/5 (radius 4px), título Playfair debajo, hover con scale 1.05 usando duration-slow + ease-out-expo. La grilla uniforme de cards idénticas está prohibida — jerarquía editorial.
-
-### Inputs
-
-- **Style:** fondo superficie, borde 1px, radius 4px, label visible Inter 500.
-- **Focus:** borde terracota + ring suave.
-- **Error:** texto destructive junto al campo, nunca solo arriba.
-
-### Navigation
-
-- **Header sticky** con backdrop-blur — único uso de glass permitido. Links Inter 500; estado activo en terracota. Mobile: menú lateral existente.
-
-## Do's and Don'ts
-
-### Do:
-
-- **Do** dar protagonismo absoluto a la fotografía real: full-bleed, alta resolución, alt descriptivo.
-- **Do** usar tokens `--color-*` siempre — jamás hex crudo en componentes.
-- **Do** animar cada elemento por su rol: los arrivals aterrizan con cola larga (expo.out), los movimientos de cámara van inOut, las salidas aceleran (power3.in) — la misma curva en todo se lee generado.
-- **Do** hacer salidas 40-50% más cortas que las entradas; encadenar elementos con overlap del 30-50%; stagger 60-120ms entre palabras.
-- **Do** dejar los titulares aterrados y quietos: el motion vive en el mundo (fotografía/video de fondo), nunca en el texto.
-- **Do** incluir fallback `prefers-reduced-motion` en cada animación.
-
-### Don't:
-
-- **Don't** usar glass/backdrop-blur fuera del header sticky.
-- **Don't** repetir cards idénticas en grillas infinitas — jerarquía editorial o nada.
-- **Don't** usar eyebrows en mayúsculas sobre cada sección, gradient text ni bordes laterales de acento.
-- **Don't** justificar WebGL pesado donde el diorama por capas logra la inmersión.
-- **Don't** usar Playfair en UI, labels o formularios.
+- Todas las animaciones (GSAP, `ken-burns`, View Transitions y video ambiental) respetan `@media (prefers-reduced-motion: reduce)`.
+- Touch targets ≥ 40–44px en controles interactivos, `:focus-visible` de 2px en `--primary`, `SkipLink` preservado y `::selection` / `caret-color` tematizados.

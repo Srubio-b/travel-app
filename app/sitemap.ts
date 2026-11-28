@@ -46,6 +46,27 @@ function buildStaticEntries(): MetadataRoute.Sitemap {
       priority: 0.8,
       alternates: withAlternates("/destinos").alternates,
     },
+    {
+      url: `${BASE_URL}/${locale}/guias`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.8,
+      alternates: withAlternates("/guias").alternates,
+    },
+    {
+      url: `${BASE_URL}/${locale}/legal/privacidad`,
+      lastModified: new Date(),
+      changeFrequency: "yearly",
+      priority: 0.3,
+      alternates: withAlternates("/legal/privacidad").alternates,
+    },
+    {
+      url: `${BASE_URL}/${locale}/legal/terminos`,
+      lastModified: new Date(),
+      changeFrequency: "yearly",
+      priority: 0.3,
+      alternates: withAlternates("/legal/terminos").alternates,
+    },
   ]);
 }
 
@@ -54,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const supabase = createPublicClient();
-    const { packages, destinations } = await getAllActiveSlugs(supabase);
+    const { packages, destinations, guides } = await getAllActiveSlugs(supabase);
 
     const packageEntries: MetadataRoute.Sitemap = routing.locales.flatMap((locale) =>
       packages.map(({ slug, updatedAt }) => ({
@@ -76,7 +97,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
     );
 
-    return [...staticEntries, ...packageEntries, ...destinationEntries];
+    const guideEntries: MetadataRoute.Sitemap = routing.locales.flatMap((locale) =>
+      guides.map(({ slug, updatedAt }) => ({
+        url: `${BASE_URL}/${locale}/guias/${slug}`,
+        lastModified: new Date(updatedAt),
+        changeFrequency: "monthly" as const,
+        priority: 0.7,
+        alternates: withAlternates(`/guias/${slug}`).alternates,
+      })),
+    );
+
+    return [...staticEntries, ...packageEntries, ...destinationEntries, ...guideEntries];
   } catch (error) {
     console.error(
       "sitemap: failed to build dynamic entries from Supabase, falling back to static entries only:",

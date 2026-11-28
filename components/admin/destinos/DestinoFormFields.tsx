@@ -7,16 +7,9 @@ import { ImageUploader } from "@/components/admin/ui/ImageUploader";
 import type { ActionResult } from "@/types";
 import type { UploadImageResult } from "@/app/actions/admin/destinos";
 
-/* ──────────────────────────────────────────────
- * Types
- * ────────────────────────────────────────────── */
-
 export type DestinoFormFieldsProps = {
-  /** Server Action: create or update */
   action: (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
-  /** Server Action: upload image to destinos bucket */
   uploadAction: (prev: UploadImageResult | null, formData: FormData) => Promise<UploadImageResult>;
-  /** Prefilled data for edit mode */
   initialData?: {
     id?: string;
     name?: string;
@@ -25,11 +18,12 @@ export type DestinoFormFieldsProps = {
     country?: string;
     region?: string | null;
     image_url?: string | null;
+    hero_image_url?: string | null;
+    video_url?: string | null;
     is_active?: boolean;
     meta_title?: string | null;
     meta_description?: string | null;
   };
-  /** Translated labels from parent Server Component */
   labels: {
     title: string;
     backLabel: string;
@@ -37,9 +31,13 @@ export type DestinoFormFieldsProps = {
     slug: string;
     slugHelper: string;
     description: string;
+    descriptionHelper: string;
     country: string;
     region: string;
     image: string;
+    heroImage: string;
+    videoUrl: string;
+    videoUrlPlaceholder: string;
     isActive: string;
     metaTitle: string;
     metaDescription: string;
@@ -51,15 +49,11 @@ export type DestinoFormFieldsProps = {
     uploading: string;
     preview: string;
   };
-  /** Link to navigate back */
   backHref: string;
 };
 
-/* ──────────────────────────────────────────────
- * Component
- * ────────────────────────────────────────────── */
-
 function getPublicImageUrl(path: string): string {
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base) return path;
   return `${base}/storage/v1/object/public/package-images/${path}`;
@@ -74,10 +68,13 @@ export function DestinoFormFields({
 }: DestinoFormFieldsProps) {
   const [state, formAction, isPending] = useActionState(action, null);
   const [imagePath, setImagePath] = useState<string | null>(initialData?.image_url ?? null);
+  const [heroImagePath, setHeroImagePath] = useState<string | null>(
+    initialData?.hero_image_url ?? null,
+  );
 
-  // Slug auto-generation tracking
   const [name, setName] = useState(initialData?.name ?? "");
   const [slug, setSlug] = useState(initialData?.slug ?? "");
+  const [isActive, setIsActive] = useState(initialData?.is_active ?? true);
   const slugManuallyEdited = useRef(!!initialData?.slug);
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -93,15 +90,11 @@ export function DestinoFormFields({
     setSlug(e.target.value);
   };
 
-  const handleImageSuccess = (info: { url: string; path: string }) => {
-    setImagePath(info.path);
-  };
-
   return (
     <form action={formAction}>
-      {/* Hidden fields */}
       {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
       <input type="hidden" name="image_url" value={imagePath ?? ""} />
+      <input type="hidden" name="hero_image_url" value={heroImagePath ?? ""} />
 
       <AdminFormLayout
         title={labels.title}
@@ -112,7 +105,6 @@ export function DestinoFormFields({
         cancelLabel={labels.cancel}
         isSubmitting={isPending}
       >
-        {/* ── Name ────────────────────────── */}
         <div>
           <label htmlFor="destino-name" className="mb-1 block text-sm font-medium text-fg">
             {labels.name} <span className="text-destructive">*</span>
@@ -128,7 +120,6 @@ export function DestinoFormFields({
           />
         </div>
 
-        {/* ── Slug ────────────────────────── */}
         <div>
           <label htmlFor="destino-slug" className="mb-1 block text-sm font-medium text-fg">
             {labels.slug}
@@ -144,7 +135,6 @@ export function DestinoFormFields({
           <p className="mt-1 text-xs text-muted-foreground">{labels.slugHelper}</p>
         </div>
 
-        {/* ── Description ─────────────────── */}
         <div>
           <label htmlFor="destino-description" className="mb-1 block text-sm font-medium text-fg">
             {labels.description}
@@ -152,73 +142,106 @@ export function DestinoFormFields({
           <textarea
             id="destino-description"
             name="description"
-            rows={3}
+            rows={6}
             defaultValue={initialData?.description ?? ""}
             className="w-full rounded-lg border border-border bg-bg px-4 py-2 text-sm text-fg placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle"
           />
+          <p className="mt-1 text-xs text-muted-foreground">{labels.descriptionHelper}</p>
         </div>
 
-        {/* ── Country ─────────────────────── */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="destino-country" className="mb-1 block text-sm font-medium text-fg">
+              {labels.country} <span className="text-destructive">*</span>
+            </label>
+            <input
+              id="destino-country"
+              name="country"
+              type="text"
+              required
+              defaultValue={initialData?.country ?? ""}
+              className="w-full rounded-lg border border-border bg-bg px-4 py-2 text-sm text-fg placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="destino-region" className="mb-1 block text-sm font-medium text-fg">
+              {labels.region}
+            </label>
+            <input
+              id="destino-region"
+              name="region"
+              type="text"
+              defaultValue={initialData?.region ?? ""}
+              className="w-full rounded-lg border border-border bg-bg px-4 py-2 text-sm text-fg placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-fg">{labels.image}</label>
+            <ImageUploader
+              initialUrl={imagePath ? getPublicImageUrl(imagePath) : undefined}
+              action={uploadAction}
+              onSuccess={(info) => setImagePath(info.path)}
+              onRemove={() => setImagePath(null)}
+              labels={{
+                upload: labels.upload,
+                change: labels.change,
+                remove: labels.remove,
+                uploading: labels.uploading,
+                preview: labels.preview,
+              }}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-fg">{labels.heroImage}</label>
+            <ImageUploader
+              initialUrl={heroImagePath ? getPublicImageUrl(heroImagePath) : undefined}
+              action={uploadAction}
+              onSuccess={(info) => setHeroImagePath(info.path)}
+              onRemove={() => setHeroImagePath(null)}
+              labels={{
+                upload: labels.upload,
+                change: labels.change,
+                remove: labels.remove,
+                uploading: labels.uploading,
+                preview: labels.preview,
+              }}
+            />
+          </div>
+        </div>
+
         <div>
-          <label htmlFor="destino-country" className="mb-1 block text-sm font-medium text-fg">
-            {labels.country} <span className="text-destructive">*</span>
+          <label htmlFor="destino-video-url" className="mb-1 block text-sm font-medium text-fg">
+            {labels.videoUrl}
           </label>
           <input
-            id="destino-country"
-            name="country"
+            id="destino-video-url"
+            name="video_url"
             type="text"
-            required
-            defaultValue={initialData?.country ?? ""}
+            placeholder={labels.videoUrlPlaceholder}
+            defaultValue={initialData?.video_url ?? ""}
             className="w-full rounded-lg border border-border bg-bg px-4 py-2 text-sm text-fg placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle"
           />
         </div>
 
-        {/* ── Region ──────────────────────── */}
-        <div>
-          <label htmlFor="destino-region" className="mb-1 block text-sm font-medium text-fg">
-            {labels.region}
-          </label>
-          <input
-            id="destino-region"
-            name="region"
-            type="text"
-            defaultValue={initialData?.region ?? ""}
-            className="w-full rounded-lg border border-border bg-bg px-4 py-2 text-sm text-fg placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-subtle"
-          />
-        </div>
-
-        {/* ── Image ───────────────────────── */}
-        <div>
-          <label className="mb-1 block text-sm font-medium text-fg">{labels.image}</label>
-          <ImageUploader
-            initialUrl={imagePath ? getPublicImageUrl(imagePath) : undefined}
-            action={uploadAction}
-            onSuccess={handleImageSuccess}
-            labels={{
-              upload: labels.upload,
-              change: labels.change,
-              remove: labels.remove,
-              uploading: labels.uploading,
-              preview: labels.preview,
-            }}
-          />
-        </div>
-
-        {/* ── Is Active ───────────────────── */}
         <div className="flex items-center gap-2">
           <input
             id="destino-is-active"
             name="is_active"
             type="checkbox"
-            defaultChecked={initialData?.is_active ?? true}
-            className="h-4 w-4 rounded border-border text-primary focus:ring-primary-subtle"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+            className="h-4 w-4 rounded border-border accent-primary focus:ring-primary-subtle"
           />
           <label htmlFor="destino-is-active" className="text-sm font-medium text-fg">
             {labels.isActive}
           </label>
         </div>
 
-        {/* ── Meta Title ──────────────────── */}
         <div>
           <label htmlFor="destino-meta-title" className="mb-1 block text-sm font-medium text-fg">
             {labels.metaTitle}
@@ -233,7 +256,6 @@ export function DestinoFormFields({
           />
         </div>
 
-        {/* ── Meta Description ────────────── */}
         <div>
           <label
             htmlFor="destino-meta-description"

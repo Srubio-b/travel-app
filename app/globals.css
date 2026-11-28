@@ -2,64 +2,70 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ───── Design Tokens ───── */
+/* ───── Design Tokens — Coastal Deep & Sunlit Mineral ───── */
 
 :root {
-  --bg: oklch(0.985 0.002 60);
-  --fg: oklch(0.15 0.005 60);
-  --surface: oklch(0.99 0.002 60);
-  --border: oklch(0.9 0.005 60);
-  --primary: #b84a3a;
-  --primary-subtle: oklch(0.93 0.025 30);
-  --muted: oklch(0.55 0.01 60);
-  --muted-foreground: oklch(0.55 0.01 60 / 0.7);
-  --destructive: oklch(0.58 0.18 25);
-  --destructive-subtle: oklch(0.93 0.03 25);
-  --success: oklch(0.45 0.15 145);
-  --success-subtle: oklch(0.93 0.03 145);
-  --ink: #000;
+  --bg: oklch(0.98 0.004 180);
+  --fg: oklch(0.19 0.02 205);
+  --surface: oklch(1 0 0);
+  --surface-subtle: oklch(0.95 0.008 180);
+  --border: oklch(0.89 0.01 185);
+  --primary: oklch(0.43 0.085 190);
+  --primary-deep: oklch(0.34 0.075 190);
+  --primary-subtle: oklch(0.94 0.025 188);
+  --primary-foreground: oklch(0.99 0.004 180);
+  --accent: oklch(0.65 0.145 55);
+  --accent-subtle: oklch(0.96 0.03 65);
+  --accent-foreground: oklch(0.28 0.07 45);
+  --muted: oklch(0.47 0.015 200);
+  --muted-foreground: oklch(0.44 0.015 200);
+  --destructive: oklch(0.55 0.19 25);
+  --destructive-subtle: oklch(0.95 0.03 25);
+  --success: oklch(0.47 0.14 152);
+  --success-subtle: oklch(0.94 0.035 152);
+  --ink: #081214;
 
-  /* ───── Editorial redesign (F0) ───── */
-
-  /* Terracotta ramp — deep for hover/pressed, foreground for text on primary */
-  --primary-deep: oklch(0.42 0.12 28);
-  --primary-foreground: oklch(0.99 0.005 60);
-
-  /* Motion scale — durations paired with --ease-* utilities below */
+  /* Motion scale */
   --duration-fast: 150ms;
   --duration-base: 280ms;
   --duration-slow: 560ms;
 }
 
 .dark {
-  --bg: oklch(0.13 0.005 60);
-  --fg: oklch(0.85 0.005 60);
-  --surface: oklch(0.18 0.006 60);
-  --border: oklch(0.25 0.006 60);
-  --primary: #d65a47;
-  --primary-subtle: oklch(0.22 0.035 30);
-  --muted: oklch(0.55 0.01 60);
-  --muted-foreground: oklch(0.7 0.01 60 / 0.7);
-  --destructive: oklch(0.65 0.15 25);
-  --destructive-subtle: oklch(0.25 0.03 25);
-  --success: oklch(0.6 0.12 145);
-  --success-subtle: oklch(0.25 0.03 145);
-  --ink: #fff;
-
-  /* ───── Editorial redesign (F0) ───── */
-  --primary-deep: oklch(0.5 0.13 28);
-  --primary-foreground: oklch(0.13 0.005 60);
+  --bg: oklch(0.14 0.014 205);
+  --fg: oklch(0.94 0.006 180);
+  --surface: oklch(0.19 0.016 205);
+  --surface-subtle: oklch(0.23 0.018 205);
+  --border: oklch(0.29 0.02 205);
+  --primary: oklch(0.69 0.115 186);
+  --primary-deep: oklch(0.6 0.11 186);
+  --primary-subtle: oklch(0.24 0.04 190);
+  --primary-foreground: oklch(0.14 0.014 205);
+  --accent: oklch(0.75 0.135 60);
+  --accent-subtle: oklch(0.26 0.045 55);
+  --accent-foreground: oklch(0.95 0.04 65);
+  --muted: oklch(0.68 0.012 195);
+  --muted-foreground: oklch(0.72 0.012 195);
+  --destructive: oklch(0.68 0.16 25);
+  --destructive-subtle: oklch(0.25 0.04 25);
+  --success: oklch(0.68 0.13 152);
+  --success-subtle: oklch(0.24 0.04 152);
+  --ink: #f5faf9;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-fg: var(--fg);
   --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-subtle: var(--primary-subtle);
   --color-primary-deep: var(--primary-deep);
   --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
@@ -67,32 +73,50 @@
   --color-success: var(--success);
   --color-success-subtle: var(--success-subtle);
   --color-ink: var(--ink);
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Playfair Display", ui-serif, Georgia, serif;
-  --leading-display: 1.1;
+  --font-sans: var(--font-sans), "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif), "Instrument Serif", Georgia, serif;
+  --leading-display: 1.08;
   --leading-snug: 1.3;
   --leading-relaxed: 1.7;
 
-  /* Editorial easings — generate ease-out-expo / ease-out-quart / ease-inout-smooth utilities */
+  /* Easing tokens */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-inout-smooth: cubic-bezier(0.45, 0, 0.15, 1);
 
-  /* Editorial ambient — portada ken-burns (keyframes below) */
+  /* Ambient motion */
   --animate-ken-burns: ken-burns 24s cubic-bezier(0.45, 0, 0.15, 1) 0s infinite alternate both;
+  --animate-marquee: marquee-x 46s linear infinite;
 }
 
-/* ───── Base ───── */
+/* ───── Base & Browser Surfaces ───── */
 
 body {
   background-color: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  caret-color: var(--primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ───── Editorial ambient motion ───── */
+::selection {
+  background-color: var(--primary-subtle);
+  color: var(--primary-deep);
+}
+
+.dark ::selection {
+  background-color: var(--primary-subtle);
+  color: var(--primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ───── Ambient motion ───── */
 
 @keyframes ken-burns {
   from {
@@ -103,8 +127,27 @@ body {
   }
 }
 
-/* Accessibility: every animation degrades to a static state when reduced
-   motion is requested — global guard per DESIGN.md (non-negotiable). */
+@keyframes marquee-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+.tilt-card-sheen {
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, 50%),
+    rgb(255 255 255 / 0.14),
+    transparent 45%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -119,7 +162,7 @@ body {
 /* ───── Utilities ───── */
 
 @utility container-page {
-  @apply mx-auto w-full max-w-[72rem] px-6 md:px-8 lg:px-12;
+  @apply mx-auto w-full max-w-[78rem] px-5 sm:px-8 lg:px-10;
 }
 
 @utility prose-content {
@@ -134,107 +177,130 @@ body {
 /* ───── Scrollbar ───── */
 
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--bg);
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--border);
-  border-radius: 3px;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
 }
 
 /* ───── Native dialog backdrop ───── */
 
 dialog::backdrop {
-  background-color: rgb(0 0 0 / 0.4);
+  background-color: rgb(8 18 20 / 0.48);
+  backdrop-filter: blur(2px);
 }
 
-/* ───── View Transitions (recipes per vercel-react-view-transitions skill) ───── */
+/* ───── View Transitions ───── */
 
 :root {
-  --duration-exit: 150ms;
-  --duration-enter: 210ms;
-  --duration-move: 400ms;
+  --duration-page: 220ms;
+  --duration-move: 420ms;
+  --ease-page: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes vt-fade {
+@keyframes vt-fade-out {
   from {
-    filter: blur(3px);
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
     opacity: 0;
   }
   to {
-    filter: blur(0);
     opacity: 1;
   }
 }
 
-@keyframes vt-slide {
-  from {
-    translate: var(--slide-offset);
-  }
-  to {
-    translate: 0;
-  }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-page);
+  animation-timing-function: var(--ease-page);
 }
 
-/* Directional navigation — catalog → detail (forward), detail → catalog (back) */
-::view-transition-old(.nav-forward) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-exit) ease-in both vt-fade reverse,
-    var(--duration-move) ease-in-out both vt-slide reverse;
+/* Clean, silky crossfade between routes (GSAP handles per-page element choreography) */
+::view-transition-old(.page-exit-forward),
+::view-transition-old(.page-exit-back) {
+  animation: var(--duration-page) var(--ease-page) both vt-fade-out;
+  mix-blend-mode: normal;
 }
 
-::view-transition-new(.nav-forward) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-enter) ease-out var(--duration-exit) both vt-fade,
-    var(--duration-move) ease-in-out both vt-slide;
+::view-transition-new(.page-enter-forward),
+::view-transition-new(.page-enter-back) {
+  animation: var(--duration-page) var(--ease-page) both vt-fade-in;
+  mix-blend-mode: normal;
 }
 
-::view-transition-old(.nav-back) {
-  --slide-offset: 60px;
-  animation:
-    var(--duration-exit) ease-in both vt-fade reverse,
-    var(--duration-move) ease-in-out both vt-slide reverse;
-}
-
-::view-transition-new(.nav-back) {
-  --slide-offset: -60px;
-  animation:
-    var(--duration-enter) ease-out var(--duration-exit) both vt-fade,
-    var(--duration-move) ease-in-out both vt-slide;
-}
-
-/* Shared element morph — the catalog card image expands into the hero */
+/* Shared Element Morph */
 ::view-transition-group(.morph) {
   animation-duration: var(--duration-move);
+  animation-timing-function: var(--ease-page);
+  z-index: 50;
 }
 
-::view-transition-image-pair(.morph) {
-  animation-name: via-blur;
+/* Text Morph */
+::view-transition-group(.text-morph) {
+  animation-duration: var(--duration-move);
+}
+::view-transition-old(.text-morph) {
+  display: none;
+}
+::view-transition-new(.text-morph) {
+  animation: none;
+  object-fit: none;
+  object-position: left top;
 }
 
-@keyframes via-blur {
-  30% {
-    filter: blur(3px);
-  }
+/* Pinned Persistent Elements */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
 }
-
-/* Persistent header — stays static during page transitions.
-   Backdrop-blur workaround: hide the old snapshot, no animation on the new. */
 ::view-transition-old(site-header) {
   display: none;
 }
-
 ::view-transition-new(site-header) {
   animation: none;
 }
 
-/* Reduced motion — view transitions degrade to instant */
+::view-transition-group(floating-whatsapp) {
+  animation: none;
+  z-index: 90;
+}
+::view-transition-old(floating-whatsapp) {
+  display: none;
+}
+::view-transition-new(floating-whatsapp) {
+  animation: none;
+}
+
+::view-transition-group(scroll-progress) {
+  animation: none;
+  z-index: 110;
+}
+::view-transition-old(scroll-progress) {
+  display: none;
+}
+::view-transition-new(scroll-progress) {
+  animation: none;
+}
+
+/* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*),
   ::view-transition-new(*),

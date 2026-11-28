@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useRouter, usePathname } from "@/lib/i18n/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { AdminTable } from "@/components/admin/ui/AdminTable";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
@@ -164,6 +164,7 @@ export function PaqueteListClient({
           <form
             action={async (formData: FormData) => {
               await togglePublishAction(null, formData);
+              router.refresh();
             }}
           >
             <input type="hidden" name="id" value={row.id} />

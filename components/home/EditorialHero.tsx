@@ -1,88 +1,113 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
-import { SplitText } from "gsap/SplitText";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Link } from "@/lib/i18n/navigation";
-import { FALLBACK_IMAGES, HERO_LOOP_VIDEO } from "@/lib/config/images";
+import { EDITORIAL_PHOTOS } from "@/lib/config/editorial-photos";
+import { PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
+import { TripSearchBar, type TripSearchBarLabels } from "@/components/home/TripSearchBar";
+import { IconArrowRight, IconChevronDown } from "@/components/shared/Icons";
 
-gsap.registerPlugin(useGSAP, SplitText);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 type EditorialHeroProps = {
+  eyebrow?: string;
   title: string;
+  accentWord?: string;
   subtitle: string;
-  cta: string;
-  ctaHref: string;
+  scrollCueLabel?: string;
+  destinations: { slug: string; name: string; country: string }[];
+  searchLabels: TripSearchBarLabels;
+  quickPicksLabel: string;
 };
 
+function renderEditorialHeadline(title: string, accentWord?: string) {
+  if (!accentWord) return title;
+  const idx = title.toLowerCase().indexOf(accentWord.toLowerCase());
+  if (idx === -1) return title;
+
+  const before = title.slice(0, idx);
+  const match = title.slice(idx, idx + accentWord.length);
+  const after = title.slice(idx + accentWord.length);
+
+  return (
+    <>
+      {before}
+      <span className="font-serif font-normal italic tracking-normal text-amber-200/95">
+        {match}
+      </span>
+      {after}
+    </>
+  );
+}
+
 /**
- * Portada editorial — full-bleed cover with masked SplitText reveal and
- * ambient destination footage.
- *
- * Motion contract (DESIGN.md + HyperFrames doctrine): the reveal runs only
- * without reduced-motion preference; every element lands with its own role
- * ease; the title lands dead still and the life stays in the world behind it
- * (the looping footage), never in the type.
+ * Full-bleed 100svh cinematic travel hero backed by an ultra-sharp static
+ * editorial photograph with GPU scroll parallax, mixed Serif/Sans display
+ * headline, integrated trip finder, and quick-pick destination pills.
  */
-export function EditorialHero({ title, subtitle, cta, ctaHref }: EditorialHeroProps) {
+export function EditorialHero({
+  eyebrow,
+  title,
+  accentWord,
+  subtitle,
+  scrollCueLabel,
+  destinations,
+  searchLabels,
+  quickPicksLabel,
+}: EditorialHeroProps) {
   const containerRef = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [videoPlaying, setVideoPlaying] = useState(false);
-
-  // Ambient footage: play only for users without a reduced-motion preference.
-  // Autoplay-policy or transient failures keep the poster photograph — the
-  // <Image> layer below never stops being the LCP element.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const video = videoRef.current;
-    if (!video) return;
-
-    // Calmer waves: half speed drifts gently and makes the loop seam far
-    // less noticeable (owner request).
-    video.playbackRate = 0.5;
-
-    video.play().catch(() => {
-      // Autoplay policies or a transient failure: the photograph stays.
-    });
-  }, []);
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
-      // Reveal choreography — only for users without reduced-motion preference.
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        SplitText.create("[data-hero-title]", {
-          type: "lines,words",
-          mask: "lines",
-          autoSplit: true,
-          onSplit(self) {
-            return gsap.from(self.words, {
-              yPercent: 110,
-              duration: 0.9,
-              ease: "expo.out",
-              stagger: 0.06,
-            });
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+
+        tl.from(
+          "[data-hero-media]",
+          {
+            scale: 1.04,
+            duration: 1,
+            ease: "power2.out",
+          },
+          0,
+        ).from(
+          "[data-hero-enter]",
+          {
+            y: 24,
+            opacity: 0,
+            duration: 0.72,
+            stagger: 0.075,
+            clearProps: "transform",
+          },
+          0.06,
+        );
+
+        gsap.to("[data-hero-media]", {
+          yPercent: 8,
+          ease: "none",
+          scrollTrigger: {
+            trigger: containerRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
           },
         });
 
-        gsap.from("[data-hero-subtitle]", {
-          y: 24,
-          opacity: 0,
-          duration: 0.6,
-          ease: "expo.out",
-          delay: 0.55,
-        });
-
-        gsap.from("[data-hero-cta]", {
-          y: 16,
-          opacity: 0,
-          duration: 0.5,
-          ease: "expo.out",
-          delay: 0.7,
+        gsap.to("[data-hero-foreground]", {
+          yPercent: -5,
+          ease: "none",
+          scrollTrigger: {
+            trigger: containerRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
         });
       });
     },
@@ -90,58 +115,99 @@ export function EditorialHero({ title, subtitle, cta, ctaHref }: EditorialHeroPr
   );
 
   return (
-    <section ref={containerRef} className="relative flex min-h-dvh items-end overflow-hidden">
-      {/* Poster photograph — LCP element; the ken-burns keeps it alive when
-          reduced motion (or a failed autoplay) leaves it in charge. */}
-      <Image
-        src={FALLBACK_IMAGES.hero}
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="animate-ken-burns object-cover"
+    <section
+      ref={containerRef}
+      className="relative flex min-h-[96svh] items-end overflow-hidden bg-[#071619] sm:min-h-[100svh]"
+    >
+      {/* Parallax high-resolution static editorial photograph */}
+      <div
+        data-hero-media
+        className="pointer-events-none absolute -inset-4 overflow-hidden will-change-transform"
+      >
+        <Image
+          src={EDITORIAL_PHOTOS.homeHero.url}
+          alt=""
+          fill
+          priority
+          quality={90}
+          sizes="100vw"
+          className="object-cover"
+        />
+      </div>
+
+      {/* Multi-stop oceanic scrim for crisp text legibility */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#061316]/90 via-[#061316]/40 to-[#061316]/40" />
+
+      <PhotoCreditBadge
+        author={EDITORIAL_PHOTOS.homeHero.author}
+        source={EDITORIAL_PHOTOS.homeHero.source}
       />
 
-      {/* Ambient destination footage — fades in only once it is actually
-          playing; stays transparent (photograph visible) otherwise. */}
-      <video
-        ref={videoRef}
-        src={HERO_LOOP_VIDEO}
-        muted
-        loop
-        playsInline
-        preload="none"
-        aria-hidden="true"
-        onPlaying={() => setVideoPlaying(true)}
-        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[560ms] ease-out-expo ${
-          videoPlaying ? "opacity-100" : "opacity-0"
-        }`}
-      />
+      <div
+        data-hero-foreground
+        className="container-page relative z-10 pb-14 pt-32 will-change-transform sm:pb-20 sm:pt-40"
+      >
+        <div className="max-w-4xl space-y-5">
+          {eyebrow ? (
+            <p
+              data-hero-enter
+              className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium tracking-wide text-white/90 backdrop-blur-md"
+            >
+              <span>{eyebrow}</span>
+            </p>
+          ) : null}
 
-      {/* Editorial scrim — keeps photography vivid while anchoring the type */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/10" />
-
-      <div className="relative z-10 mx-auto w-full max-w-[72rem] px-6 pb-24 pt-40 sm:px-8 lg:px-12">
-        {/* No text-balance on split headings — SplitText owns the line logic. */}
-        <h1
-          data-hero-title
-          className="max-w-4xl font-display text-[clamp(2.75rem,6vw,6rem)] leading-display tracking-[-0.02em] text-white"
-        >
-          {title}
-        </h1>
-        <p
-          data-hero-subtitle
-          className="mt-6 max-w-xl text-balance text-lg text-white/80 sm:text-xl"
-        >
-          {subtitle}
-        </p>
-        <div className="mt-10" data-hero-cta>
-          <Link
-            href={ctaHref}
-            className="inline-block rounded-sm bg-primary px-8 py-3 text-sm font-medium text-primary-foreground transition-colors duration-[150ms] ease-out-expo hover:bg-primary-deep"
+          <h1
+            data-hero-enter
+            className="font-display text-[clamp(2.65rem,6vw,5.25rem)] font-bold leading-[1.03] tracking-[-0.025em] text-white text-balance"
           >
-            {cta}
-          </Link>
+            {renderEditorialHeadline(title, accentWord)}
+          </h1>
+          <p
+            data-hero-enter
+            className="max-w-2xl text-base leading-relaxed text-white/85 sm:text-xl"
+          >
+            {subtitle}
+          </p>
+        </div>
+
+        <div data-hero-enter className="mt-8 sm:mt-10">
+          <TripSearchBar destinations={destinations} labels={searchLabels} />
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+          {destinations.length > 0 ? (
+            <div
+              data-hero-enter
+              className="flex flex-wrap items-center gap-2 text-xs text-white/80 sm:text-sm"
+            >
+              <span className="mr-1 font-medium text-white/75">{quickPicksLabel}</span>
+              {destinations.slice(0, 4).map((dest) => (
+                <Link
+                  key={dest.slug}
+                  href={`/destinos/${dest.slug}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors duration-150 hover:border-white/50 hover:bg-white/20"
+                >
+                  <span>{dest.name}</span>
+                  <IconArrowRight className="h-3 w-3 opacity-80" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <span />
+          )}
+
+          {scrollCueLabel ? (
+            <div
+              data-hero-enter
+              className="hidden items-center gap-2 text-xs font-medium tracking-wide text-white/70 lg:inline-flex"
+            >
+              <span>{scrollCueLabel}</span>
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-white/10">
+                <IconChevronDown className="h-3.5 w-3.5 animate-bounce" />
+              </span>
+            </div>
+          ) : null}
         </div>
       </div>
     </section>

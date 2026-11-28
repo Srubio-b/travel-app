@@ -1,32 +1,49 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Serif, Manrope } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/lib/i18n/routing";
 import { ThemeProvider, themeAntiFlashScript } from "@/components/shared/ThemeProvider";
-import { DestinationTravelProvider } from "@/components/transitions/DestinationTravel";
+import { SmoothScrollProvider } from "@/components/shared/SmoothScrollProvider";
 import { SchemaScript } from "@/components/shared/SchemaScript";
-import { SITE_URL } from "@/lib/config/site";
+import {
+  AGENCY_EMAIL,
+  AGENCY_NAME,
+  AGENCY_PHONE_DISPLAY,
+  SITE_URL,
+  SOCIAL_URLS,
+} from "@/lib/config/site";
 import "../globals.css";
 
-const inter = Inter({
+const manrope = Manrope({
   variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
   preload: true,
 });
 
-const playfair = Playfair_Display({
+const bricolage = Bricolage_Grotesque({
   variable: "--font-display",
   subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "L&A Viajes y Aventuras",
-    template: "%s | L&A Viajes y Aventuras",
+    default: AGENCY_NAME,
+    template: `%s | ${AGENCY_NAME}`,
   },
   description: "Planes turísticos nacionales e internacionales con atención personalizada.",
   alternates: {
@@ -40,11 +57,26 @@ export const metadata: Metadata = {
 const businessSchema = {
   "@context": "https://schema.org",
   "@type": ["TravelAgency", "LocalBusiness"],
-  name: "L&A Viajes y Aventuras",
-  description: "Agencia de turismo especializada en planes nacionales e internacionales.",
+  name: AGENCY_NAME,
+  description:
+    "Agencia de turismo en Colombia especializada en paquetes turísticos nacionales e internacionales con atención personalizada.",
   url: SITE_URL,
+  logo: `${SITE_URL}/apple-icon`,
+  telephone: AGENCY_PHONE_DISPLAY,
+  email: AGENCY_EMAIL,
+  address: {
+    "@type": "PostalAddress",
+    addressCountry: "CO",
+  },
+  contactPoint: {
+    "@type": "ContactPoint",
+    telephone: AGENCY_PHONE_DISPLAY,
+    contactType: "customer service",
+    availableLanguage: ["Spanish", "English"],
+  },
   areaServed: "CO",
   priceRange: "$$",
+  ...(SOCIAL_URLS.length > 0 ? { sameAs: SOCIAL_URLS } : {}),
 };
 
 export function generateStaticParams() {
@@ -63,8 +95,14 @@ export default async function LocaleLayout({
     notFound();
   }
 
+  setRequestLocale(locale);
+
   return (
-    <html lang={locale} className={`${inter.variable} ${playfair.variable} h-full antialiased`}>
+    <html
+      lang={locale}
+      suppressHydrationWarning
+      className={`${manrope.variable} ${bricolage.variable} ${instrumentSerif.variable} h-full antialiased`}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeAntiFlashScript }} />
       </head>
@@ -72,7 +110,7 @@ export default async function LocaleLayout({
         <SchemaScript schema={businessSchema} />
         <NextIntlClientProvider>
           <ThemeProvider>
-            <DestinationTravelProvider>{children}</DestinationTravelProvider>
+            <SmoothScrollProvider>{children}</SmoothScrollProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

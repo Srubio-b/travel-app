@@ -1,24 +1,66 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useState, useCallback, useEffect } from "react";
-import { useTranslations } from "next-intl";
-import { usePathname } from "@/lib/i18n/navigation";
-import { Link } from "@/lib/i18n/navigation";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { Link, usePathname } from "@/lib/i18n/navigation";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
+import { Logo } from "@/components/shared/Logo";
+import { IconMenu, IconWhatsApp, IconX } from "@/components/shared/Icons";
 
-type MobileMenuProps = {
-  userMenu?: ReactNode;
+type NavLinkItem = {
+  href: string;
+  label: string;
+  isActive: boolean;
 };
 
-export function MobileMenu({ userMenu }: MobileMenuProps) {
-  const [openForPath, setOpenForPath] = useState<string | null>(null);
-  const t = useTranslations("nav");
-  const pathname = usePathname();
+type MobileMenuProps = {
+  links: NavLinkItem[];
+  labels: {
+    toggleMenu: string;
+    whatsappCta: string;
+  };
+  whatsappHref: string | null;
+  userMenu?: ReactNode;
+  inverted?: boolean;
+};
 
-  // Derived from the pathname, so navigating away closes the menu without an effect.
+const emptySubscribe = () => () => {};
+
+export function MobileMenu({
+  links,
+  labels,
+  whatsappHref,
+  userMenu,
+  inverted = false,
+}: MobileMenuProps) {
+  const [openForPath, setOpenForPath] = useState<string | null>(null);
+  const pathname = usePathname();
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
   const open = openForPath === pathname;
+
+  const currentTabIndex =
+    pathname === "/"
+      ? 0
+      : pathname === "/paquetes" || pathname.startsWith("/paquetes/")
+        ? 1
+        : pathname === "/destinos" || pathname.startsWith("/destinos/")
+          ? 2
+          : pathname === "/guias" || pathname.startsWith("/guias/")
+            ? 3
+            : 0;
 
   const close = useCallback(() => setOpenForPath(null), []);
   const toggle = useCallback(
@@ -26,7 +68,6 @@ export function MobileMenu({ userMenu }: MobileMenuProps) {
     [pathname],
   );
 
-  // Close on Escape
   useEffect(() => {
     if (!open) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -36,7 +77,6 @@ export function MobileMenu({ userMenu }: MobileMenuProps) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, close]);
 
-  // Prevent body scroll when open
   useEffect(() => {
     document.documentElement.style.overflow = open ? "hidden" : "";
     return () => {
@@ -44,65 +84,100 @@ export function MobileMenu({ userMenu }: MobileMenuProps) {
     };
   }, [open]);
 
-  const links = [
-    { href: "/", label: t("home") },
-    { href: "/paquetes", label: t("packages") },
-    { href: "/destinos", label: t("destinations") },
-  ] as const;
-
   return (
     <>
       <button
         type="button"
         onClick={toggle}
-        aria-label={t("toggleMenu")}
+        aria-label={labels.toggleMenu}
         aria-expanded={open}
-        className="relative z-50 flex h-6 w-6 flex-col items-center justify-center gap-1 sm:hidden"
+        className={`inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors md:hidden ${
+          inverted
+            ? "border-white/25 bg-black/30 text-white backdrop-blur-md hover:border-white/50"
+            : "border-border bg-surface text-fg hover:border-primary/50 hover:text-primary"
+        }`}
       >
-        <span
-          className={`block h-px w-5 bg-fg transition-all duration-200 ${
-            open ? "translate-y-[2.5px] rotate-45" : ""
-          }`}
-        />
-        <span
-          className={`block h-px w-5 bg-fg transition-all duration-200 ${open ? "opacity-0" : ""}`}
-        />
-        <span
-          className={`block h-px w-5 bg-fg transition-all duration-200 ${
-            open ? "-translate-y-[2.5px] -rotate-45" : ""
-          }`}
-        />
+        {open ? <IconX className="h-5 w-5" /> : <IconMenu className="h-5 w-5" />}
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-40 bg-bg/95 backdrop-blur-sm sm:hidden" onClick={close}>
-          <nav
-            className="flex h-full flex-col items-center justify-center gap-8"
-            onClick={(e) => e.stopPropagation()}
+      {isMounted &&
+        open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[80] flex justify-end bg-black/50 backdrop-blur-xs md:hidden"
+            onClick={close}
           >
-            {links.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                className="text-2xl font-medium tracking-tight transition-colors hover:text-primary"
-              >
-                {label}
-              </Link>
-            ))}
-            {userMenu && (
-              <div className="flex flex-col items-center gap-4 pt-4">
-                <span className="h-px w-12 bg-border" aria-hidden="true" />
-                {userMenu}
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={labels.toggleMenu}
+              className="flex h-full w-full max-w-sm flex-col justify-between border-l border-border bg-surface p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div>
+                <div className="flex items-center justify-between border-b border-border pb-4">
+                  <Logo compact />
+                  <button
+                    type="button"
+                    onClick={close}
+                    aria-label={labels.toggleMenu}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-bg text-fg transition-colors hover:border-primary/50 hover:text-primary"
+                  >
+                    <IconX className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <nav className="mt-6 flex flex-col gap-2" aria-label="Mobile navigation">
+                  {links.map((link, idx) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      transitionTypes={[idx < currentTabIndex ? "nav-back" : "nav-forward"]}
+                      onClick={close}
+                      aria-current={link.isActive ? "page" : undefined}
+                      className={`flex min-h-[48px] items-center rounded-xl px-4 text-base font-semibold transition-colors ${
+                        link.isActive
+                          ? "bg-primary-subtle text-primary"
+                          : "text-fg hover:bg-surface-subtle"
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </nav>
+
+                {userMenu && (
+                  <div className="mt-6 border-t border-border pt-6">
+                    <div className="flex flex-col items-start gap-3">{userMenu}</div>
+                  </div>
+                )}
               </div>
-            )}
-            <div className="flex items-center gap-4 pt-4">
-              <LocaleSwitcher />
-              <span className="text-border">|</span>
-              <ThemeToggle />
+
+              <div className="space-y-4 border-t border-border pt-6">
+                {whatsappHref && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={close}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-deep"
+                  >
+                    <IconWhatsApp className="h-4 w-4 shrink-0" />
+                    <span>{labels.whatsappCta}</span>
+                  </a>
+                )}
+
+                <div className="flex items-center justify-between pt-1">
+                  <Suspense fallback={null}>
+                    <LocaleSwitcher />
+                  </Suspense>
+                  <ThemeToggle />
+                </div>
+              </div>
             </div>
-          </nav>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

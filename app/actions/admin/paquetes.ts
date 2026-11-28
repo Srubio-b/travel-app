@@ -3,14 +3,59 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/utils";
 import { slugify } from "@/lib/utils/slug";
-import { getPublicUrl, moveImage, uploadImage } from "@/lib/supabase/storage";
+import {
+  deleteImage,
+  getPublicUrl,
+  moveImage,
+  uploadImage,
+  validateImageMagicBytes,
+} from "@/lib/supabase/storage";
 import { mapSupabaseError } from "@/lib/supabase/errors";
 import { logQueryError } from "@/lib/logger";
+import { routing } from "@/lib/i18n/routing";
+import { paqueteSchema } from "@/lib/validation/schemas";
 import { withAdminAction } from "./_shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import type { ActionResult } from "@/types";
+
+function getPathExtension(path: string): string {
+  const ext = path.split(".").pop()?.toLowerCase();
+  return ext && ["jpg", "jpeg", "png", "webp"].includes(ext) ? ext : "webp";
+}
+
+function parseGalleryItems(formData: FormData): { url: string; altText?: string | null }[] {
+  const rawItems = formData.get("image_items") as string | null;
+  if (rawItems) {
+    return JSON.parse(rawItems);
+  }
+  const rawUrls = formData.get("image_urls") as string | null;
+  if (rawUrls) {
+    const urls = JSON.parse(rawUrls) as string[];
+    return urls.map((url) => ({ url, altText: null }));
+  }
+  return [];
+}
+
+function parseItineraryItems(formData: FormData): unknown {
+  const raw = formData.get("itinerary") as string | null;
+  if (!raw) return [];
+  return JSON.parse(raw);
+}
+
+function revalidatePaquetePaths(slug?: string) {
+  for (const loc of routing.locales) {
+    revalidatePath(`/${loc}/admin/paquetes`);
+    revalidatePath(`/${loc}`);
+    revalidatePath(`/${loc}/paquetes`);
+    revalidatePath(`/${loc}/destinos`);
+    if (slug) {
+      revalidatePath(`/${loc}/paquetes/${slug}`);
+    }
+  }
+  revalidatePath("/sitemap.xml");
+}
 
 /* ──────────────────────────────────────────────
  * Create
@@ -18,24 +63,16 @@ import type { ActionResult } from "@/types";
 
 export const createPaquete = withAdminAction<ActionResult>(
   async ({ locale, adminClient }, formData) => {
-    const title = (formData.get("title") as string)?.trim();
-    let slug = (formData.get("slug") as string)?.trim() || slugify(title ?? "");
-    const description = (formData.get("description") as string)?.trim() || "";
-    const whatIncludes = (formData.get("includes") as string)?.trim() || null;
-    const whatExcludes = (formData.get("excludes") as string)?.trim() || null;
-    const durationDays = parseInt(formData.get("duration_days") as string, 10);
-    const isNational = formData.get("is_national") === "on";
-    const price = parseFloat(formData.get("price_cop") as string);
-    const isActive = formData.get("is_active") === "on";
-    const publishNow = formData.get("publish_now") === "on";
-
-    // Parse JSON arrays
-    let destinationIds: string[] = [];
-    let imageUrls: string[] = [];
+    let rawDestinationIds: unknown;
+    let rawImages: unknown;
+    let rawItinerary: unknown;
+    let rawTags: unknown;
 
     try {
-      destinationIds = JSON.parse((formData.get("destination_ids") as string) || "[]");
-      imageUrls = JSON.parse((formData.get("image_urls") as string) || "[]");
+      rawDestinationIds = JSON.parse((formData.get("destination_ids") as string) || "[]");
+      rawImages = parseGalleryItems(formData);
+      rawItinerary = parseItineraryItems(formData);
+      rawTags = JSON.parse((formData.get("tags") as string) || "[]");
     } catch {
       return {
         success: false,
@@ -43,54 +80,49 @@ export const createPaquete = withAdminAction<ActionResult>(
       };
     }
 
-    // Validation
-    if (!title || title.length === 0) {
+    const rawMinTravelers = parseInt((formData.get("min_travelers") as string) || "1", 10);
+
+    const parsed = paqueteSchema.safeParse({
+      title: formData.get("title"),
+      slug: formData.get("slug") || undefined,
+      description: formData.get("description"),
+      includes: formData.get("includes"),
+      excludes: formData.get("excludes"),
+      duration_days: parseInt(formData.get("duration_days") as string, 10),
+      is_national: formData.get("is_national") === "on",
+      includes_flights: formData.get("includes_flights") === "on",
+      tags: rawTags,
+      price_cop: parseFloat(formData.get("price_cop") as string),
+      is_active: formData.get("is_active") === "on",
+      publish_now: formData.get("publish_now") === "on",
+      meta_title: formData.get("meta_title"),
+      meta_description: formData.get("meta_description"),
+      video_url: formData.get("video_url") ?? "",
+      provider_id: formData.get("provider_id") ?? "",
+      departure_city: formData.get("departure_city") ?? "",
+      season_label: formData.get("season_label") ?? "",
+      valid_from: formData.get("valid_from") ?? "",
+      valid_until: formData.get("valid_until") ?? "",
+      min_travelers: Number.isNaN(rawMinTravelers) ? 1 : rawMinTravelers,
+      itinerary: rawItinerary,
+      destination_ids: rawDestinationIds,
+      images: rawImages,
+    });
+
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
       return {
         success: false,
-        error: "El título es requerido.",
-        field: "title",
-      };
-    }
-    if (!slug || slug.length === 0) {
-      slug = slugify(title);
-    }
-    if (!description || description.length === 0) {
-      return {
-        success: false,
-        error: "La descripción es requerida.",
-        field: "description",
-      };
-    }
-    if (isNaN(durationDays) || durationDays < 1) {
-      return {
-        success: false,
-        error: "La duración debe ser al menos 1 día.",
-        field: "duration_days",
-      };
-    }
-    if (isNaN(price) || price < 0) {
-      return {
-        success: false,
-        error: "El precio debe ser un valor válido.",
-        field: "price_cop",
-      };
-    }
-    if (destinationIds.length === 0) {
-      return {
-        success: false,
-        error: "Seleccioná al menos un destino.",
-        field: "destination_ids",
-      };
-    }
-    if (imageUrls.length > 10) {
-      return {
-        success: false,
-        error: "Máximo 10 imágenes por paquete.",
-        field: "image_urls",
+        error: issue?.message ?? "Datos inválidos.",
+        field: issue?.path[0]?.toString(),
       };
     }
 
-    // Slug uniqueness check
+    const input = parsed.data;
+    const slug =
+      (input.slug && input.slug.length > 0 ? input.slug : slugify(input.title)) ||
+      slugify(input.title);
+
     const { data: existing } = await adminClient
       .from("travel_packages")
       .select("id")
@@ -99,27 +131,34 @@ export const createPaquete = withAdminAction<ActionResult>(
       .maybeSingle();
 
     if (existing) {
-      return {
-        success: false,
-        error: "Ya existe un paquete con ese slug.",
-        field: "slug",
-      };
+      return { success: false, error: "Ya existe un paquete con ese slug.", field: "slug" };
     }
 
-    // Insert package
     const { data: pkg, error } = await adminClient
       .from("travel_packages")
       .insert({
-        title,
+        title: input.title,
         slug,
-        description,
-        what_includes: whatIncludes,
-        what_excludes: whatExcludes,
-        duration_days: durationDays,
-        is_national: isNational,
-        price,
-        is_active: isActive,
-        published_at: publishNow ? new Date().toISOString() : null,
+        description: input.description,
+        what_includes: input.includes,
+        what_excludes: input.excludes,
+        duration_days: input.duration_days,
+        is_national: input.is_national,
+        includes_flights: input.includes_flights,
+        tags: input.tags,
+        price: input.price_cop,
+        is_active: input.is_active,
+        published_at: input.publish_now ? new Date().toISOString() : null,
+        meta_title: input.meta_title,
+        meta_description: input.meta_description,
+        video_url: input.video_url,
+        provider_id: input.provider_id,
+        departure_city: input.departure_city,
+        season_label: input.season_label,
+        valid_from: input.valid_from,
+        valid_until: input.valid_until,
+        min_travelers: input.min_travelers,
+        itinerary: input.itinerary.map((d, idx) => ({ ...d, day: idx + 1 })),
       })
       .select("id")
       .single();
@@ -128,41 +167,39 @@ export const createPaquete = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(error, locale) };
     }
 
-    // Insert package_destinations
-    if (destinationIds.length > 0) {
-      const { error: pdError } = await adminClient.from("package_destinations").insert(
-        destinationIds.map((destId, i) => ({
-          package_id: pkg.id,
-          destination_id: destId,
-          display_order: i,
-        })),
-      );
+    const { error: pdError } = await adminClient.from("package_destinations").insert(
+      input.destination_ids.map((destId, i) => ({
+        package_id: pkg.id,
+        destination_id: destId,
+        display_order: i,
+      })),
+    );
 
-      if (pdError) {
-        return { success: false, error: mapSupabaseError(pdError, locale) };
-      }
+    if (pdError) {
+      return { success: false, error: mapSupabaseError(pdError, locale) };
     }
 
-    // Insert package_images (move staging uploads to final paths first)
-    if (imageUrls.length > 0) {
+    if (input.images.length > 0) {
       const imageRows: {
         package_id: string;
         url: string;
         is_primary: boolean;
         display_order: number;
-        alt_text: null;
+        alt_text: string | null;
       }[] = [];
 
-      for (let i = 0; i < imageUrls.length; i++) {
-        const path = imageUrls[i];
-        let finalPath = path;
+      for (let i = 0; i < input.images.length; i++) {
+        const item = input.images[i];
+        let finalPath = item.url;
 
-        if (path.startsWith("packages/staging/")) {
-          finalPath = `packages/${pkg.id}/${i}.webp`;
+        if (item.url.startsWith("packages/staging/")) {
+          const ext = getPathExtension(item.url);
+          finalPath = `packages/${pkg.id}/${crypto.randomUUID().slice(0, 8)}.${ext}`;
           try {
-            await moveImage("package-images", path, finalPath);
+            await moveImage("package-images", item.url, finalPath);
           } catch (moveErr) {
             logQueryError("createPaquete:moveImage", moveErr);
+            finalPath = item.url;
           }
         }
 
@@ -171,7 +208,7 @@ export const createPaquete = withAdminAction<ActionResult>(
           url: finalPath,
           is_primary: i === 0,
           display_order: i,
-          alt_text: null,
+          alt_text: item.altText?.trim() || null,
         });
       }
 
@@ -182,11 +219,7 @@ export const createPaquete = withAdminAction<ActionResult>(
       }
     }
 
-    revalidatePath(`/${locale}/admin/paquetes`);
-    revalidatePath(`/${locale}/`);
-    revalidatePath(`/${locale}/paquetes`);
-    revalidatePath(`/${locale}/paquetes/${slug}`);
-    revalidatePath(`/sitemap.xml`);
+    revalidatePaquetePaths(slug);
     redirect(`/${locale}/admin/paquetes`);
   },
 );
@@ -198,24 +231,20 @@ export const createPaquete = withAdminAction<ActionResult>(
 export const updatePaquete = withAdminAction<ActionResult>(
   async ({ locale, adminClient }, formData) => {
     const id = formData.get("id") as string;
-    const title = (formData.get("title") as string)?.trim();
-    let slug = (formData.get("slug") as string)?.trim() || slugify(title ?? "");
-    const description = (formData.get("description") as string)?.trim() || "";
-    const whatIncludes = (formData.get("includes") as string)?.trim() || null;
-    const whatExcludes = (formData.get("excludes") as string)?.trim() || null;
-    const durationDays = parseInt(formData.get("duration_days") as string, 10);
-    const isNational = formData.get("is_national") === "on";
-    const price = parseFloat(formData.get("price_cop") as string);
-    const isActive = formData.get("is_active") === "on";
-    const publishNow = formData.get("publish_now") === "on";
+    if (!id) {
+      return { success: false, error: "ID de paquete no proporcionado." };
+    }
 
-    // Parse JSON arrays
-    let destinationIds: string[] = [];
-    let imageUrls: string[] = [];
+    let rawDestinationIds: unknown;
+    let rawImages: unknown;
+    let rawItinerary: unknown;
+    let rawTags: unknown;
 
     try {
-      destinationIds = JSON.parse((formData.get("destination_ids") as string) || "[]");
-      imageUrls = JSON.parse((formData.get("image_urls") as string) || "[]");
+      rawDestinationIds = JSON.parse((formData.get("destination_ids") as string) || "[]");
+      rawImages = parseGalleryItems(formData);
+      rawItinerary = parseItineraryItems(formData);
+      rawTags = JSON.parse((formData.get("tags") as string) || "[]");
     } catch {
       return {
         success: false,
@@ -223,60 +252,50 @@ export const updatePaquete = withAdminAction<ActionResult>(
       };
     }
 
-    if (!id) {
+    const rawMinTravelers = parseInt((formData.get("min_travelers") as string) || "1", 10);
+
+    const parsed = paqueteSchema.safeParse({
+      title: formData.get("title"),
+      slug: formData.get("slug") || undefined,
+      description: formData.get("description"),
+      includes: formData.get("includes"),
+      excludes: formData.get("excludes"),
+      duration_days: parseInt(formData.get("duration_days") as string, 10),
+      is_national: formData.get("is_national") === "on",
+      includes_flights: formData.get("includes_flights") === "on",
+      tags: rawTags,
+      price_cop: parseFloat(formData.get("price_cop") as string),
+      is_active: formData.get("is_active") === "on",
+      publish_now: formData.get("publish_now") === "on",
+      meta_title: formData.get("meta_title"),
+      meta_description: formData.get("meta_description"),
+      video_url: formData.get("video_url") ?? "",
+      provider_id: formData.get("provider_id") ?? "",
+      departure_city: formData.get("departure_city") ?? "",
+      season_label: formData.get("season_label") ?? "",
+      valid_from: formData.get("valid_from") ?? "",
+      valid_until: formData.get("valid_until") ?? "",
+      min_travelers: Number.isNaN(rawMinTravelers) ? 1 : rawMinTravelers,
+      itinerary: rawItinerary,
+      destination_ids: rawDestinationIds,
+      images: rawImages,
+    });
+
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
       return {
         success: false,
-        error: "ID de paquete no proporcionado.",
-      };
-    }
-    if (!title || title.length === 0) {
-      return {
-        success: false,
-        error: "El título es requerido.",
-        field: "title",
-      };
-    }
-    if (!slug || slug.length === 0) {
-      slug = slugify(title);
-    }
-    if (!description || description.length === 0) {
-      return {
-        success: false,
-        error: "La descripción es requerida.",
-        field: "description",
-      };
-    }
-    if (isNaN(durationDays) || durationDays < 1) {
-      return {
-        success: false,
-        error: "La duración debe ser al menos 1 día.",
-        field: "duration_days",
-      };
-    }
-    if (isNaN(price) || price < 0) {
-      return {
-        success: false,
-        error: "El precio debe ser un valor válido.",
-        field: "price_cop",
-      };
-    }
-    if (destinationIds.length === 0) {
-      return {
-        success: false,
-        error: "Seleccioná al menos un destino.",
-        field: "destination_ids",
-      };
-    }
-    if (imageUrls.length > 10) {
-      return {
-        success: false,
-        error: "Máximo 10 imágenes por paquete.",
-        field: "image_urls",
+        error: issue?.message ?? "Datos inválidos.",
+        field: issue?.path[0]?.toString(),
       };
     }
 
-    // Slug uniqueness check (exclude current)
-    const { data: existing } = await adminClient
+    const input = parsed.data;
+    const slug =
+      (input.slug && input.slug.length > 0 ? input.slug : slugify(input.title)) ||
+      slugify(input.title);
+
+    const { data: existingSlug } = await adminClient
       .from("travel_packages")
       .select("id")
       .eq("slug", slug)
@@ -284,28 +303,44 @@ export const updatePaquete = withAdminAction<ActionResult>(
       .neq("id", id)
       .maybeSingle();
 
-    if (existing) {
-      return {
-        success: false,
-        error: "Ya existe otro paquete con ese slug.",
-        field: "slug",
-      };
+    if (existingSlug) {
+      return { success: false, error: "Ya existe otro paquete con ese slug.", field: "slug" };
     }
 
-    // Update package row
+    const [{ data: currentPkg }, { data: oldImageRows }] = await Promise.all([
+      adminClient.from("travel_packages").select("published_at").eq("id", id).maybeSingle(),
+      adminClient.from("package_images").select("url").eq("package_id", id),
+    ]);
+
+    const nextPublishedAt = input.publish_now
+      ? (currentPkg?.published_at ?? new Date().toISOString())
+      : null;
+
     const { error: updateError } = await adminClient
       .from("travel_packages")
       .update({
-        title,
+        title: input.title,
         slug,
-        description,
-        what_includes: whatIncludes,
-        what_excludes: whatExcludes,
-        duration_days: durationDays,
-        is_national: isNational,
-        price,
-        is_active: isActive,
-        published_at: publishNow ? new Date().toISOString() : undefined,
+        description: input.description,
+        what_includes: input.includes,
+        what_excludes: input.excludes,
+        duration_days: input.duration_days,
+        is_national: input.is_national,
+        includes_flights: input.includes_flights,
+        tags: input.tags,
+        price: input.price_cop,
+        is_active: input.is_active,
+        published_at: nextPublishedAt,
+        meta_title: input.meta_title,
+        meta_description: input.meta_description,
+        video_url: input.video_url,
+        provider_id: input.provider_id,
+        departure_city: input.departure_city,
+        season_label: input.season_label,
+        valid_from: input.valid_from,
+        valid_until: input.valid_until,
+        min_travelers: input.min_travelers,
+        itinerary: input.itinerary.map((d, idx) => ({ ...d, day: idx + 1 })),
         updated_at: new Date().toISOString(),
       })
       .eq("id", id);
@@ -314,54 +349,55 @@ export const updatePaquete = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(updateError, locale) };
     }
 
-    // Replace package_destinations
     await adminClient.from("package_destinations").delete().eq("package_id", id);
 
-    if (destinationIds.length > 0) {
-      const { error: pdError } = await adminClient.from("package_destinations").insert(
-        destinationIds.map((destId, i) => ({
-          package_id: id,
-          destination_id: destId,
-          display_order: i,
-        })),
-      );
+    const { error: pdError } = await adminClient.from("package_destinations").insert(
+      input.destination_ids.map((destId, i) => ({
+        package_id: id,
+        destination_id: destId,
+        display_order: i,
+      })),
+    );
 
-      if (pdError) {
-        return { success: false, error: mapSupabaseError(pdError, locale) };
-      }
+    if (pdError) {
+      return { success: false, error: mapSupabaseError(pdError, locale) };
     }
 
-    // Replace package_images (move staging uploads to final paths first)
     await adminClient.from("package_images").delete().eq("package_id", id);
 
-    if (imageUrls.length > 0) {
+    const keptPaths = new Set<string>();
+
+    if (input.images.length > 0) {
       const imageRows: {
         package_id: string;
         url: string;
         is_primary: boolean;
         display_order: number;
-        alt_text: null;
+        alt_text: string | null;
       }[] = [];
 
-      for (let i = 0; i < imageUrls.length; i++) {
-        const path = imageUrls[i];
-        let finalPath = path;
+      for (let i = 0; i < input.images.length; i++) {
+        const item = input.images[i];
+        let finalPath = item.url;
 
-        if (path.startsWith("packages/staging/")) {
-          finalPath = `packages/${id}/${i}.webp`;
+        if (item.url.startsWith("packages/staging/")) {
+          const ext = getPathExtension(item.url);
+          finalPath = `packages/${id}/${crypto.randomUUID().slice(0, 8)}.${ext}`;
           try {
-            await moveImage("package-images", path, finalPath);
+            await moveImage("package-images", item.url, finalPath);
           } catch (moveErr) {
             logQueryError("updatePaquete:moveImage", moveErr);
+            finalPath = item.url;
           }
         }
 
+        keptPaths.add(finalPath);
         imageRows.push({
           package_id: id,
           url: finalPath,
           is_primary: i === 0,
           display_order: i,
-          alt_text: null,
+          alt_text: item.altText?.trim() || null,
         });
       }
 
@@ -372,11 +408,20 @@ export const updatePaquete = withAdminAction<ActionResult>(
       }
     }
 
-    revalidatePath(`/${locale}/admin/paquetes`);
-    revalidatePath(`/${locale}/`);
-    revalidatePath(`/${locale}/paquetes`);
-    revalidatePath(`/${locale}/paquetes/${slug}`);
-    revalidatePath(`/sitemap.xml`);
+    // Clean up any removed images from storage
+    const removedPaths = (oldImageRows ?? [])
+      .map((row) => row.url)
+      .filter((url) => !keptPaths.has(url));
+
+    for (const removedPath of removedPaths) {
+      try {
+        await deleteImage("package-images", removedPath);
+      } catch (delErr) {
+        logQueryError("updatePaquete:deleteRemovedImage", delErr);
+      }
+    }
+
+    revalidatePaquetePaths(slug);
     redirect(`/${locale}/admin/paquetes`);
   },
 );
@@ -390,10 +435,7 @@ export const deletePaquete = withAdminAction<ActionResult>(
     const id = formData.get("id") as string;
 
     if (!id) {
-      return {
-        success: false,
-        error: "ID de paquete no proporcionado.",
-      };
+      return { success: false, error: "ID de paquete no proporcionado." };
     }
 
     const { data: pkg } = await adminClient
@@ -411,13 +453,7 @@ export const deletePaquete = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(error, locale) };
     }
 
-    revalidatePath(`/${locale}/admin/paquetes`);
-    revalidatePath(`/${locale}/`);
-    revalidatePath(`/${locale}/paquetes`);
-    if (pkg?.slug) {
-      revalidatePath(`/${locale}/paquetes/${pkg.slug}`);
-    }
-    revalidatePath(`/sitemap.xml`);
+    revalidatePaquetePaths(pkg?.slug);
     redirect(`/${locale}/admin/paquetes`);
   },
 );
@@ -431,10 +467,7 @@ export const togglePublish = withAdminAction<ActionResult>(
     const id = formData.get("id") as string;
 
     if (!id) {
-      return {
-        success: false,
-        error: "ID de paquete no proporcionado.",
-      };
+      return { success: false, error: "ID de paquete no proporcionado." };
     }
 
     const { data: pkg, error: fetchError } = await adminClient
@@ -461,13 +494,7 @@ export const togglePublish = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(updateError, locale) };
     }
 
-    revalidatePath(`/${locale}/admin/paquetes`);
-    revalidatePath(`/${locale}/`);
-    revalidatePath(`/${locale}/paquetes`);
-    if (pkg?.slug) {
-      revalidatePath(`/${locale}/paquetes/${pkg.slug}`);
-    }
-    revalidatePath(`/sitemap.xml`);
+    revalidatePaquetePaths(pkg?.slug);
     return { success: true };
   },
 );
@@ -494,15 +521,7 @@ export async function uploadPaqueteImage(
   const file = formData.get("file") as File | null;
 
   if (!file || file.size === 0) {
-    return { success: false, error: "Seleccioná una imagen." };
-  }
-
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowedTypes.includes(file.type)) {
-    return {
-      success: false,
-      error: "Formato no soportado. Usá JPEG, PNG o WebP.",
-    };
+    return { success: false, error: "Selecciona una imagen." };
   }
 
   if (file.size > 5 * 1024 * 1024) {
@@ -512,8 +531,16 @@ export async function uploadPaqueteImage(
     };
   }
 
+  const detectedExt = await validateImageMagicBytes(file);
+  if (!detectedExt || !["jpg", "png", "webp"].includes(detectedExt)) {
+    return {
+      success: false,
+      error: "Formato no soportado. Usa JPEG, PNG o WebP.",
+    };
+  }
+
   try {
-    const stagingPath = `packages/staging/${crypto.randomUUID()}.webp`;
+    const stagingPath = `packages/staging/${crypto.randomUUID()}.${detectedExt}`;
     const path = await uploadImage("package-images", file, stagingPath);
     const url = getPublicUrl("package-images", path);
     return { success: true, path, url };

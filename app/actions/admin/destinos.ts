@@ -3,14 +3,40 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth/utils";
 import { slugify } from "@/lib/utils/slug";
-import { getPublicUrl, moveImage, uploadImage } from "@/lib/supabase/storage";
+import {
+  deleteImage,
+  getPublicUrl,
+  moveImage,
+  uploadImage,
+  validateImageMagicBytes,
+} from "@/lib/supabase/storage";
 import { mapSupabaseError } from "@/lib/supabase/errors";
 import { logQueryError } from "@/lib/logger";
+import { routing } from "@/lib/i18n/routing";
+import { destinoSchema } from "@/lib/validation/schemas";
 import { withAdminAction } from "./_shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import type { ActionResult } from "@/types";
+
+function getPathExtension(path: string): string {
+  const ext = path.split(".").pop()?.toLowerCase();
+  return ext && ["jpg", "jpeg", "png", "webp"].includes(ext) ? ext : "webp";
+}
+
+function revalidateDestinoPaths(slug?: string) {
+  for (const loc of routing.locales) {
+    revalidatePath(`/${loc}/admin/destinos`);
+    revalidatePath(`/${loc}`);
+    revalidatePath(`/${loc}/destinos`);
+    revalidatePath(`/${loc}/paquetes`);
+    if (slug) {
+      revalidatePath(`/${loc}/destinos/${slug}`);
+    }
+  }
+  revalidatePath("/sitemap.xml");
+}
 
 /* ──────────────────────────────────────────────
  * Create
@@ -18,28 +44,34 @@ import type { ActionResult } from "@/types";
 
 export const createDestino = withAdminAction<ActionResult>(
   async ({ locale, adminClient }, formData) => {
-    const name = (formData.get("name") as string)?.trim();
-    let slug = (formData.get("slug") as string)?.trim() || slugify(name ?? "");
-    const description = (formData.get("description") as string)?.trim() || null;
-    const country = (formData.get("country") as string)?.trim();
-    const region = (formData.get("region") as string)?.trim() || null;
-    const isActive = formData.get("is_active") === "on";
-    const imageUrl = (formData.get("image_url") as string) || null;
-    const metaTitle = (formData.get("meta_title") as string)?.trim() || null;
-    const metaDescription = (formData.get("meta_description") as string)?.trim() || null;
+    const parsed = destinoSchema.safeParse({
+      name: formData.get("name"),
+      slug: formData.get("slug") || undefined,
+      description: formData.get("description"),
+      country: formData.get("country"),
+      region: formData.get("region"),
+      image_url: formData.get("image_url"),
+      hero_image_url: formData.get("hero_image_url"),
+      video_url: formData.get("video_url") ?? "",
+      is_active: formData.get("is_active") === "on",
+      meta_title: formData.get("meta_title"),
+      meta_description: formData.get("meta_description"),
+    });
 
-    // Validation
-    if (!name || name.length === 0) {
-      return { success: false, error: "El nombre es requerido.", field: "name" };
-    }
-    if (!country || country.length === 0) {
-      return { success: false, error: "El país es requerido.", field: "country" };
-    }
-    if (!slug || slug.length === 0) {
-      slug = slugify(name);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return {
+        success: false,
+        error: issue?.message ?? "Datos inválidos.",
+        field: issue?.path[0]?.toString(),
+      };
     }
 
-    // Slug uniqueness check
+    const input = parsed.data;
+    const slug =
+      (input.slug && input.slug.length > 0 ? input.slug : slugify(input.name)) ||
+      slugify(input.name);
+
     const { data: existing } = await adminClient
       .from("destinations")
       .select("id")
@@ -58,15 +90,17 @@ export const createDestino = withAdminAction<ActionResult>(
     const { data, error } = await adminClient
       .from("destinations")
       .insert({
-        name,
+        name: input.name,
         slug,
-        description,
-        country,
-        region,
-        image_url: imageUrl,
-        is_active: isActive,
-        meta_title: metaTitle,
-        meta_description: metaDescription,
+        description: input.description,
+        country: input.country,
+        region: input.region,
+        image_url: input.image_url,
+        hero_image_url: input.hero_image_url,
+        video_url: input.video_url,
+        is_active: input.is_active,
+        meta_title: input.meta_title,
+        meta_description: input.meta_description,
       })
       .select("id")
       .single();
@@ -75,22 +109,35 @@ export const createDestino = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(error, locale) };
     }
 
-    // Move staging image to its final path after the destination ID is known.
-    if (data && imageUrl?.startsWith("destinations/staging/")) {
-      const finalPath = `destinations/${data.id}.webp`;
+    const postMoves: { image_url?: string; hero_image_url?: string } = {};
+
+    if (data && input.image_url?.startsWith("destinations/staging/")) {
+      const ext = getPathExtension(input.image_url);
+      const finalPath = `destinations/${data.id}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
       try {
-        await moveImage("package-images", imageUrl, finalPath);
-        await adminClient.from("destinations").update({ image_url: finalPath }).eq("id", data.id);
+        await moveImage("package-images", input.image_url, finalPath);
+        postMoves.image_url = finalPath;
       } catch (moveErr) {
         logQueryError("createDestino:moveImage", moveErr);
       }
     }
 
-    revalidatePath(`/${locale}/admin/destinos`);
-    revalidatePath(`/${locale}/`);
-    revalidatePath(`/${locale}/destinos`);
-    revalidatePath(`/${locale}/destinos/${slug}`);
-    revalidatePath(`/sitemap.xml`);
+    if (data && input.hero_image_url?.startsWith("destinations/staging/")) {
+      const ext = getPathExtension(input.hero_image_url);
+      const finalHeroPath = `destinations/${data.id}-hero-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      try {
+        await moveImage("package-images", input.hero_image_url, finalHeroPath);
+        postMoves.hero_image_url = finalHeroPath;
+      } catch (moveErr) {
+        logQueryError("createDestino:moveHeroImage", moveErr);
+      }
+    }
+
+    if (data && (postMoves.image_url || postMoves.hero_image_url)) {
+      await adminClient.from("destinations").update(postMoves).eq("id", data.id);
+    }
+
+    revalidateDestinoPaths(slug);
     redirect(`/${locale}/admin/destinos`);
   },
 );
@@ -102,30 +149,38 @@ export const createDestino = withAdminAction<ActionResult>(
 export const updateDestino = withAdminAction<ActionResult>(
   async ({ locale, adminClient }, formData) => {
     const id = formData.get("id") as string;
-    const name = (formData.get("name") as string)?.trim();
-    let slug = (formData.get("slug") as string)?.trim() || slugify(name ?? "");
-    const description = (formData.get("description") as string)?.trim() || null;
-    const country = (formData.get("country") as string)?.trim();
-    const region = (formData.get("region") as string)?.trim() || null;
-    const isActive = formData.get("is_active") === "on";
-    const imageUrl = (formData.get("image_url") as string) || null;
-    const metaTitle = (formData.get("meta_title") as string)?.trim() || null;
-    const metaDescription = (formData.get("meta_description") as string)?.trim() || null;
-
     if (!id) {
       return { success: false, error: "ID de destino no proporcionado." };
     }
-    if (!name || name.length === 0) {
-      return { success: false, error: "El nombre es requerido.", field: "name" };
-    }
-    if (!country || country.length === 0) {
-      return { success: false, error: "El país es requerido.", field: "country" };
-    }
-    if (!slug || slug.length === 0) {
-      slug = slugify(name);
+
+    const parsed = destinoSchema.safeParse({
+      name: formData.get("name"),
+      slug: formData.get("slug") || undefined,
+      description: formData.get("description"),
+      country: formData.get("country"),
+      region: formData.get("region"),
+      image_url: formData.get("image_url"),
+      hero_image_url: formData.get("hero_image_url"),
+      video_url: formData.get("video_url") ?? "",
+      is_active: formData.get("is_active") === "on",
+      meta_title: formData.get("meta_title"),
+      meta_description: formData.get("meta_description"),
+    });
+
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return {
+        success: false,
+        error: issue?.message ?? "Datos inválidos.",
+        field: issue?.path[0]?.toString(),
+      };
     }
 
-    // Slug uniqueness check (exclude current)
+    const input = parsed.data;
+    const slug =
+      (input.slug && input.slug.length > 0 ? input.slug : slugify(input.name)) ||
+      slugify(input.name);
+
     const { data: existing } = await adminClient
       .from("destinations")
       .select("id")
@@ -142,18 +197,51 @@ export const updateDestino = withAdminAction<ActionResult>(
       };
     }
 
+    const { data: previousDest } = await adminClient
+      .from("destinations")
+      .select("image_url, hero_image_url")
+      .eq("id", id)
+      .maybeSingle();
+
+    let finalImagePath = input.image_url;
+    let finalHeroImagePath = input.hero_image_url;
+
+    if (input.image_url?.startsWith("destinations/staging/")) {
+      const ext = getPathExtension(input.image_url);
+      const targetPath = `destinations/${id}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      try {
+        await moveImage("package-images", input.image_url, targetPath);
+        finalImagePath = targetPath;
+      } catch (moveErr) {
+        logQueryError("updateDestino:moveImage", moveErr);
+      }
+    }
+
+    if (input.hero_image_url?.startsWith("destinations/staging/")) {
+      const ext = getPathExtension(input.hero_image_url);
+      const targetHeroPath = `destinations/${id}-hero-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      try {
+        await moveImage("package-images", input.hero_image_url, targetHeroPath);
+        finalHeroImagePath = targetHeroPath;
+      } catch (moveErr) {
+        logQueryError("updateDestino:moveHeroImage", moveErr);
+      }
+    }
+
     const { error } = await adminClient
       .from("destinations")
       .update({
-        name,
+        name: input.name,
         slug,
-        description,
-        country,
-        region,
-        image_url: imageUrl,
-        is_active: isActive,
-        meta_title: metaTitle,
-        meta_description: metaDescription,
+        description: input.description,
+        country: input.country,
+        region: input.region,
+        image_url: finalImagePath,
+        hero_image_url: finalHeroImagePath,
+        video_url: input.video_url,
+        is_active: input.is_active,
+        meta_title: input.meta_title,
+        meta_description: input.meta_description,
         updated_at: new Date().toISOString(),
       })
       .eq("id", id);
@@ -162,22 +250,23 @@ export const updateDestino = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(error, locale) };
     }
 
-    // Move a re-uploaded staging image to its final path.
-    if (imageUrl?.startsWith("destinations/staging/")) {
-      const finalPath = `destinations/${id}.webp`;
+    if (previousDest?.image_url && previousDest.image_url !== finalImagePath) {
       try {
-        await moveImage("package-images", imageUrl, finalPath);
-        await adminClient.from("destinations").update({ image_url: finalPath }).eq("id", id);
-      } catch (moveErr) {
-        logQueryError("updateDestino:moveImage", moveErr);
+        await deleteImage("package-images", previousDest.image_url);
+      } catch (delErr) {
+        logQueryError("updateDestino:deleteOldImage", delErr);
       }
     }
 
-    revalidatePath(`/${locale}/admin/destinos`);
-    revalidatePath(`/${locale}/`);
-    revalidatePath(`/${locale}/destinos`);
-    revalidatePath(`/${locale}/destinos/${slug}`);
-    revalidatePath(`/sitemap.xml`);
+    if (previousDest?.hero_image_url && previousDest.hero_image_url !== finalHeroImagePath) {
+      try {
+        await deleteImage("package-images", previousDest.hero_image_url);
+      } catch (delErr) {
+        logQueryError("updateDestino:deleteOldHeroImage", delErr);
+      }
+    }
+
+    revalidateDestinoPaths(slug);
     redirect(`/${locale}/admin/destinos`);
   },
 );
@@ -209,14 +298,47 @@ export const deleteDestino = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(error, locale) };
     }
 
-    revalidatePath(`/${locale}/admin/destinos`);
-    revalidatePath(`/${locale}/`);
-    revalidatePath(`/${locale}/destinos`);
-    if (dest?.slug) {
-      revalidatePath(`/${locale}/destinos/${dest.slug}`);
-    }
-    revalidatePath(`/sitemap.xml`);
+    revalidateDestinoPaths(dest?.slug);
     redirect(`/${locale}/admin/destinos`);
+  },
+);
+
+/* ──────────────────────────────────────────────
+ * Toggle Active
+ * ────────────────────────────────────────────── */
+
+export const toggleActiveDestino = withAdminAction<ActionResult>(
+  async ({ locale, adminClient }, formData) => {
+    const id = formData.get("id") as string;
+
+    if (!id) {
+      return { success: false, error: "ID de destino no proporcionado." };
+    }
+
+    const { data: dest, error: fetchError } = await adminClient
+      .from("destinations")
+      .select("slug, is_active")
+      .eq("id", id)
+      .single();
+
+    if (fetchError) {
+      return { success: false, error: mapSupabaseError(fetchError, locale) };
+    }
+
+    const { error: updateError } = await adminClient
+      .from("destinations")
+      .update({
+        is_active: !dest.is_active,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (updateError) {
+      return { success: false, error: mapSupabaseError(updateError, locale) };
+    }
+
+    revalidateDestinoPaths(dest?.slug);
+    return { success: true };
   },
 );
 
@@ -242,15 +364,7 @@ export async function uploadDestinoImage(
   const file = formData.get("file") as File | null;
 
   if (!file || file.size === 0) {
-    return { success: false, error: "Seleccioná una imagen." };
-  }
-
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-  if (!allowedTypes.includes(file.type)) {
-    return {
-      success: false,
-      error: "Formato no soportado. Usá JPEG, PNG o WebP.",
-    };
+    return { success: false, error: "Selecciona una imagen." };
   }
 
   if (file.size > 5 * 1024 * 1024) {
@@ -260,8 +374,16 @@ export async function uploadDestinoImage(
     };
   }
 
+  const detectedExt = await validateImageMagicBytes(file);
+  if (!detectedExt || !["jpg", "png", "webp"].includes(detectedExt)) {
+    return {
+      success: false,
+      error: "Formato no soportado. Usa JPEG, PNG o WebP.",
+    };
+  }
+
   try {
-    const stagingPath = `destinations/staging/${crypto.randomUUID()}.webp`;
+    const stagingPath = `destinations/staging/${crypto.randomUUID()}.${detectedExt}`;
     const path = await uploadImage("package-images", file, stagingPath);
     const url = getPublicUrl("package-images", path);
     return { success: true, path, url };

@@ -7,17 +7,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const i18nMiddleware = createI18nMiddleware(routing);
 
-async function getUserRoleName(supabase: SupabaseClient<Database>): Promise<string | null> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
+async function getUserRoleName(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const { data, error } = await supabase
     .from("user_roles")
     .select("role_id, roles!inner(name)")
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .maybeSingle();
 
   if (error) return null;
@@ -25,18 +22,29 @@ async function getUserRoleName(supabase: SupabaseClient<Database>): Promise<stri
   return (data?.roles as { name: string } | undefined)?.name ?? null;
 }
 
-export async function middleware(request: NextRequest) {
+function getLocaleFromPath(pathname: string): string {
+  const firstSegment = pathname.split("/")[1] ?? "";
+  return (routing.locales as readonly string[]).includes(firstSegment)
+    ? firstSegment
+    : routing.defaultLocale;
+}
+
+export async function proxy(request: NextRequest) {
   // ---------------------------------------------------------------
-  // Step 1: i18n — let next-intl handle locale detection & redirect
+  // Step 1: i18n — let next-intl handle locale detection & redirects
   // ---------------------------------------------------------------
   const i18nResponse = i18nMiddleware(request);
-  if (i18nResponse) return i18nResponse;
+
+  if (
+    i18nResponse.headers.has("location") ||
+    (i18nResponse.status >= 300 && i18nResponse.status < 400)
+  ) {
+    return i18nResponse;
+  }
 
   // ---------------------------------------------------------------
-  // Step 2: Auth — check session & protect routes
+  // Step 2: Auth — refresh Supabase SSR cookies & protect routes
   // ---------------------------------------------------------------
-  const response = NextResponse.next({ request });
-
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -44,9 +52,10 @@ export async function middleware(request: NextRequest) {
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (cookiesToSet) => {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
-          );
+          cookiesToSet.forEach(({ name, value, options }) => {
+            request.cookies.set(name, value);
+            i18nResponse.cookies.set(name, value, options);
+          });
         },
       },
     },
@@ -56,21 +65,28 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const role = user ? await getUserRoleName(supabase) : null;
-
   const path = request.nextUrl.pathname;
-  const locale = request.nextUrl.locale || routing.defaultLocale;
+  const locale = getLocaleFromPath(path);
+
+  const redirectWithCookies = (target: URL) => {
+    const redirectResponse = NextResponse.redirect(target);
+    i18nResponse.cookies.getAll().forEach((cookie) => {
+      redirectResponse.cookies.set(cookie);
+    });
+    return redirectResponse;
+  };
 
   // Protected: /[locale]/admin/* → must be authenticated and have admin role
   if (path === `/${locale}/admin` || path.startsWith(`/${locale}/admin/`)) {
     if (!user) {
       const loginUrl = new URL(`/${locale}/auth/login`, request.url);
       loginUrl.searchParams.set("redirect", path);
-      return NextResponse.redirect(loginUrl);
+      return redirectWithCookies(loginUrl);
     }
 
+    const role = await getUserRoleName(supabase, user.id);
     if (role !== "admin") {
-      return NextResponse.redirect(new URL(`/${locale}`, request.url));
+      return redirectWithCookies(new URL(`/${locale}`, request.url));
     }
   }
 
@@ -79,11 +95,11 @@ export async function middleware(request: NextRequest) {
     if (!user) {
       const loginUrl = new URL(`/${locale}/auth/login`, request.url);
       loginUrl.searchParams.set("redirect", path);
-      return NextResponse.redirect(loginUrl);
+      return redirectWithCookies(loginUrl);
     }
   }
 
-  // Redirect authenticated users away from login / register
+  // Redirect authenticated users away from login / register (never block reset-password)
   if (
     path === `/${locale}/auth/login` ||
     path.startsWith(`/${locale}/auth/login/`) ||
@@ -91,13 +107,13 @@ export async function middleware(request: NextRequest) {
     path.startsWith(`/${locale}/auth/register/`)
   ) {
     if (user) {
-      return NextResponse.redirect(new URL(`/${locale}`, request.url));
+      return redirectWithCookies(new URL(`/${locale}`, request.url));
     }
   }
 
-  return response;
+  return i18nResponse;
 }
 
 export const config = {
-  matcher: ["/((?!api|trpc|_next|_vercel|.*\\..*).*)"],
+  matcher: ["/((?!api|trpc|_next|_vercel|icon$|apple-icon$|.*\\..*).*)"],
 };

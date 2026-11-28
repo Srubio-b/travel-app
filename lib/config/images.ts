@@ -47,7 +47,9 @@ export const ARRIVAL_HERO_IMAGES: Record<string, string> = {
  * fades in only once it is actually playing, and reduced-motion users keep
  * the static photograph.
  */
+export const HERO_POSTER_IMAGE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/package-images/editorial/hero-poster.webp`;
 export const HERO_LOOP_VIDEO = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/package-images/editorial/hero-loop.mp4`;
+export const HERO_LOOP_WEBM = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/package-images/editorial/hero-loop.webm`;
 
 /**
  * The editorial tide — a synthetic HyperFrames-rendered loop (106 KB) of
