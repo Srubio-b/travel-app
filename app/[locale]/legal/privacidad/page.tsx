@@ -69,7 +69,6 @@ export default async function PrivacyPolicyPage({ params }: Props) {
             </header>
 
             <div data-enter="item">
-
               {isEn ? (
                 <div className="prose-content space-y-6 text-base leading-relaxed text-fg/85">
                   <section className="space-y-2">
@@ -86,10 +85,10 @@ export default async function PrivacyPolicyPage({ params }: Props) {
                       2. Personal Information Collected
                     </h2>
                     <p>
-                      When creating an account or requesting travel quotes via WhatsApp, we may collect
-                      your full name, email address, phone number, and travel preferences solely to
-                      prepare itineraries, coordinate bookings with authorized tourism providers, and
-                      display your trip history.
+                      When creating an account or requesting travel quotes via WhatsApp, we may
+                      collect your full name, email address, phone number, and travel preferences
+                      solely to prepare itineraries, coordinate bookings with authorized tourism
+                      providers, and display your trip history.
                     </p>
                   </section>
                   <section className="space-y-2">
@@ -97,8 +96,8 @@ export default async function PrivacyPolicyPage({ params }: Props) {
                       3. Data Subject Rights (ARCO)
                     </h2>
                     <p>
-                      You may access, update, rectify, or request deletion of your personal data at any
-                      time by writing to {AGENCY_EMAIL} or contacting our advisors at{" "}
+                      You may access, update, rectify, or request deletion of your personal data at
+                      any time by writing to {AGENCY_EMAIL} or contacting our advisors at{" "}
                       {AGENCY_PHONE_DISPLAY}.
                     </p>
                   </section>
@@ -111,9 +110,9 @@ export default async function PrivacyPolicyPage({ params }: Props) {
                     </h2>
                     <p>
                       {AGENCY_NAME}, en cumplimiento de la Ley Estatutaria 1581 de 2012 y el Decreto
-                      1377 de 2013 de la República de Colombia, informa los lineamientos bajo los cuales
-                      recolecta, almacena y protege los datos personales suministrados por sus
-                      visitantes y clientes.
+                      1377 de 2013 de la República de Colombia, informa los lineamientos bajo los
+                      cuales recolecta, almacena y protege los datos personales suministrados por
+                      sus visitantes y clientes.
                     </p>
                   </section>
                   <section className="space-y-2">
@@ -121,11 +120,11 @@ export default async function PrivacyPolicyPage({ params }: Props) {
                       2. Datos Recolectados y Finalidad
                     </h2>
                     <p>
-                      Al registrarse en la plataforma o solicitar cotizaciones por WhatsApp, podremos
-                      solicitar nombre completo, correo electrónico, número telefónico y preferencias de
-                      viaje. Estos datos se usan exclusivamente para elaborar cotizaciones, gestionar
-                      reservas ante operadores y proveedores turísticos autorizados, y mantener su
-                      historial de viajes en la cuenta.
+                      Al registrarse en la plataforma o solicitar cotizaciones por WhatsApp,
+                      podremos solicitar nombre completo, correo electrónico, número telefónico y
+                      preferencias de viaje. Estos datos se usan exclusivamente para elaborar
+                      cotizaciones, gestionar reservas ante operadores y proveedores turísticos
+                      autorizados, y mantener su historial de viajes en la cuenta.
                     </p>
                   </section>
                   <section className="space-y-2">
@@ -133,9 +132,10 @@ export default async function PrivacyPolicyPage({ params }: Props) {
                       3. Derechos del Titular (ARCO) y Canales de Atención
                     </h2>
                     <p>
-                      Como titular de sus datos personales, usted tiene derecho a conocer, actualizar,
-                      rectificar y suprimir su información, así como a revocar la autorización otorgada,
-                      escribiendo a {AGENCY_EMAIL} o a nuestra línea de atención {AGENCY_PHONE_DISPLAY}.
+                      Como titular de sus datos personales, usted tiene derecho a conocer,
+                      actualizar, rectificar y suprimir su información, así como a revocar la
+                      autorización otorgada, escribiendo a {AGENCY_EMAIL} o a nuestra línea de
+                      atención {AGENCY_PHONE_DISPLAY}.
                     </p>
                   </section>
                 </div>

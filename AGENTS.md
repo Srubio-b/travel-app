@@ -42,27 +42,32 @@ al negocio vía WhatsApp. La plataforma debe soportar además:
 
 ## Funcionalidad Implementada ✅
 
-### Catálogo Público
+### Catálogo Público y Experiencia Editorial
 
-- Landing pages de paquetes con SEO dinámico, JSON-LD (Product, TravelAgency, LocalBusiness)
-- Páginas de destino con paquetes relacionados
-- Filtro por nacional/internacional
-- Sitemap dinámico con hreflang
-- Botón de contacto WhatsApp por paquete
+- Landing pages de paquetes con SEO dinámico, JSON-LD (Product, TravelAgency, LocalBusiness) y OpenGraph dinámico
+- Páginas de destino con hero editorial y paquetes relacionados
+- Guías editoriales de viaje (`/guias` y `/guias/[slug]`) con lectura estimada y paquetes relacionados
+- Páginas legales (`/legal/privacidad`, `/legal/terminos`) y vista de reserva (`/reservar/[code]`)
+- Filtro por nacional/internacional, destino, etiquetas y búsqueda
+- Sitemap dinámico con hreflang (incluyendo paquetes, destinos y guías)
+- Transiciones suaves con View Transitions (`220ms`) y coreografía de entrada con GSAP (`PageEntrance`, `RevealOnScroll`, `SmoothScrollProvider`)
+- Botón de contacto WhatsApp por paquete con tracking en `/api/analytics/whatsapp`
 - 404 personalizada + SkipLink de accesibilidad
 
 ### Autenticación y Roles
 
-- Registro y login con Supabase Auth
-- Middleware de protección de rutas (admin, cliente, público)
+- Registro, login y recuperación/cambio de contraseña con Supabase Auth
+- Proxy/Middleware de Next.js 16 (`proxy.ts`) para protección de rutas (admin, cliente, público) e i18n
 - Row Level Security (RLS) en Supabase
 - Server Actions con `requireAdmin()` + `createAdminClient()` para operaciones seguras
 
 ### Panel de Administración
 
-- Sidebar con navegación y resaltado de ruta activa
+- Dashboard inicial y sidebar con navegación y resaltado de ruta activa
 - CRUD completo de **Destinos** (crear, listar con búsqueda ILIKE, editar, soft-delete)
-- CRUD completo de **Paquetes** (crear con galería de imágenes + multi-destino, listar con badges, editar, soft-delete, publish/draft toggle)
+- CRUD completo de **Paquetes** (galería de imágenes, multi-destino, itinerario día a día, salidas programadas, publish/draft toggle, soft-delete)
+- CRUD completo de **Guías**, **Proveedores**, **Reservas** (con abonos manuales/Wompi) y **Viajes de clientes**
+- Módulo de **Analítica** de clics hacia WhatsApp
 - Componentes compartidos: AdminTable, AdminFormLayout, ImageUploader, ConfirmDialog
 
 ### Panel de Cliente
@@ -99,24 +104,34 @@ al negocio vía WhatsApp. La plataforma debe soportar además:
 travel-app/
 ├── app/
 │   ├── [locale]/           # Rutas i18n
-│   │   ├── admin/          # Panel admin (layout, destinos/, paquetes/)
-│   │   ├── auth/           # Login, Register
-│   │   ├── destinos/       # Catálogo público de destinos
-│   │   ├── mi-cuenta/      # Perfil del cliente
-│   │   └── paquetes/       # Catálogo público de paquetes
-│   └── actions/            # Server Actions (admin/, auth.ts)
+│   │   ├── admin/          # Panel admin (analitica/, destinos/, guias/, paquetes/, proveedores/, reservas/, viajes/)
+│   │   ├── auth/           # Login, Register, Forgot/Reset Password
+│   │   ├── destinos/       # Catálogo público de destinos y [slug]
+│   │   ├── guias/          # Guías editoriales de viaje y [slug]
+│   │   ├── legal/          # Privacidad y términos
+│   │   ├── mi-cuenta/      # Perfil e historial de viajes del cliente
+│   │   ├── paquetes/       # Catálogo público de paquetes y [slug]
+│   │   └── reservar/       # Seguimiento y pago de reservas ([code])
+│   ├── actions/            # Server Actions (admin/, auth.ts)
+│   └── api/                # Route Handlers (analytics/, bookings/, payments/, webhooks/)
 ├── components/
-│   ├── admin/              # Admin CRUD components
-│   │   ├── destinos/
-│   │   ├── paquetes/
-│   │   └── ui/             # Shared: AdminTable, AdminFormLayout, etc.
-│   ├── catalog/            # Público: PackageCard, PackageFilter, etc.
-│   └── layout/             # Header, Footer, AdminSidebar, UserMenu
+│   ├── admin/              # Admin CRUD components (destinos/, guias/, paquetes/, proveedores/, reservas/, viajes/, ui/)
+│   ├── booking/            # Componentes de reserva y checkout
+│   ├── catalog/            # Público: PackageCard, PackageFilter, PackageGallery, etc.
+│   ├── destinations/       # Catálogo y hero de destinos
+│   ├── home/               # Hero editorial, marquee, globo 3D, stack, FAQ
+│   ├── layout/             # Header, Footer, AdminSidebar, UserMenu, PublicLayout
+│   ├── shared/             # Logo, PageEntrance, RevealOnScroll, SmoothScrollProvider, etc.
+│   └── transitions/        # PageTransition (View Transitions)
 ├── lib/
 │   ├── auth/               # Auth utilities
+│   ├── config/             # Site, editorial-photos, images, tags
+│   ├── payments/           # Cálculos, fulfillment, Wompi y recibos
 │   ├── supabase/           # Clientes SSR, admin, storage, queries
-│   └── utils/              # Slugify, formatters
+│   ├── utils/              # Slugify, formatters
+│   └── validation/         # Esquemas Zod
 ├── messages/               # next-intl translations (es.json, en.json)
+├── proxy.ts                # Middleware de Next.js 16 (i18n + protección /admin)
 ├── supabase/migrations/    # Migraciones SQL
 └── types/                  # TypeScript types globales
 ```

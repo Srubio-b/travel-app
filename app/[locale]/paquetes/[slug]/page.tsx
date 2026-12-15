@@ -204,10 +204,11 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
               <header className="space-y-4">
                 <div data-enter="kicker" className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${pkg.isNational
-                      ? "bg-primary-subtle text-primary"
-                      : "bg-accent-subtle text-accent-foreground"
-                      }`}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      pkg.isNational
+                        ? "bg-primary-subtle text-primary"
+                        : "bg-accent-subtle text-accent-foreground"
+                    }`}
                   >
                     {pkg.isNational ? tCatalog("badgeNational") : tCatalog("badgeInternational")}
                   </span>
@@ -249,7 +250,10 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     {pkg.destinations.length > 0 && (
-                      <p data-enter="kicker" className="mb-1.5 font-serif text-lg italic text-primary">
+                      <p
+                        data-enter="kicker"
+                        className="mb-1.5 font-serif text-lg italic text-primary"
+                      >
                         {pkg.destinations.map((d) => `${d.name}, ${d.country}`).join(" · ")}
                       </p>
                     )}
@@ -278,7 +282,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                     <IconClock className="h-5 w-5" />
                   </span>
                   <div>
-                    <span className="block text-xs font-medium text-muted">{t("quickDuration")}</span>
+                    <span className="block text-xs font-medium text-muted">
+                      {t("quickDuration")}
+                    </span>
                     <span className="font-semibold text-fg">
                       {tCatalog("days", { count: pkg.durationDays })}
                     </span>
@@ -302,7 +308,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                     <IconMessageCircle className="h-5 w-5" />
                   </span>
                   <div>
-                    <span className="block text-xs font-medium text-muted">{t("quickAdvisor")}</span>
+                    <span className="block text-xs font-medium text-muted">
+                      {t("quickAdvisor")}
+                    </span>
                     <span className="font-semibold text-fg">{t("advisorValue")}</span>
                   </div>
                 </div>
@@ -327,7 +335,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                       <IconCalendar className="h-5 w-5" />
                     </span>
                     <div>
-                      <span className="block text-xs font-medium text-muted">{t("seasonLabel")}</span>
+                      <span className="block text-xs font-medium text-muted">
+                        {t("seasonLabel")}
+                      </span>
                       <span className="font-semibold text-fg">{pkg.seasonLabel}</span>
                     </div>
                   </div>
@@ -395,7 +405,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                 <RevealOnScroll className="grid gap-6 md:grid-cols-2">
                   {includeItems.length > 0 && (
                     <section className="rounded-2xl border border-border bg-surface p-6">
-                      <h2 className="font-display text-lg font-semibold text-fg">{t("includes")}</h2>
+                      <h2 className="font-display text-lg font-semibold text-fg">
+                        {t("includes")}
+                      </h2>
                       <ul className="mt-4 space-y-3">
                         {includeItems.map((item) => (
                           <li key={item} className="flex items-start gap-3 text-sm text-fg/90">
@@ -411,7 +423,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
 
                   {excludeItems.length > 0 && (
                     <section className="rounded-2xl border border-border bg-surface p-6">
-                      <h2 className="font-display text-lg font-semibold text-fg">{t("excludes")}</h2>
+                      <h2 className="font-display text-lg font-semibold text-fg">
+                        {t("excludes")}
+                      </h2>
                       <ul className="mt-4 space-y-3">
                         {excludeItems.map((item) => (
                           <li key={item} className="flex items-start gap-3 text-sm text-muted">
@@ -490,15 +504,17 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
             {/* Right conversion card (desktop) & fixed departures */}
             <aside data-enter="aside" className="space-y-6 lg:col-span-4">
               <div
-                className={`hidden space-y-6 rounded-3xl border border-border bg-surface p-7 shadow-sm lg:block ${pkg.departures.length === 0 ? "sticky top-24" : ""
-                  }`}
+                className={`hidden space-y-6 rounded-3xl border border-border bg-surface p-7 shadow-sm lg:block ${
+                  pkg.departures.length === 0 ? "sticky top-24" : ""
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${pkg.isNational
-                      ? "bg-primary-subtle text-primary"
-                      : "bg-accent-subtle text-accent-foreground"
-                      }`}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      pkg.isNational
+                        ? "bg-primary-subtle text-primary"
+                        : "bg-accent-subtle text-accent-foreground"
+                    }`}
                   >
                     {pkg.isNational ? tCatalog("badgeNational") : tCatalog("badgeInternational")}
                   </span>

@@ -114,7 +114,10 @@ export default function RegisterPage() {
               <>
                 <form action={action} onSubmit={handleSubmit} className="space-y-5">
                   <div>
-                    <label htmlFor="full_name" className="mb-1.5 block text-sm font-semibold text-fg">
+                    <label
+                      htmlFor="full_name"
+                      className="mb-1.5 block text-sm font-semibold text-fg"
+                    >
                       {t("fullNameLabel")}
                     </label>
                     <input
@@ -143,7 +146,10 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-fg">
+                    <label
+                      htmlFor="password"
+                      className="mb-1.5 block text-sm font-semibold text-fg"
+                    >
                       {t("passwordLabel")}
                     </label>
                     <div className="relative">

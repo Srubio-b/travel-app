@@ -15,33 +15,50 @@ Este documento describe la organización de carpetas y las convenciones de namin
 travel-app/
 ├── app/
 │   ├── [locale]/                 # Rutas i18n
-│   │   ├── admin/                # Panel admin (layout, destinos/, paquetes/)
-│   │   ├── auth/                 # Login, Register
-│   │   ├── destinos/             # Catálogo público de destinos
-│   │   ├── mi-cuenta/            # Perfil del cliente
-│   │   └── paquetes/             # Catálogo público de paquetes
+│   │   ├── admin/                # Panel admin (analitica/, destinos/, guias/, paquetes/, proveedores/, reservas/, viajes/)
+│   │   ├── auth/                 # Login, Register, Forgot/Reset Password
+│   │   ├── destinos/             # Catálogo público de destinos y [slug]
+│   │   ├── guias/                # Guías editoriales de viaje y [slug]
+│   │   ├── legal/                # Privacidad y términos legales
+│   │   ├── mi-cuenta/            # Perfil e historial de viajes del cliente
+│   │   ├── paquetes/             # Catálogo público de paquetes y [slug]
+│   │   └── reservar/[code]/      # Seguimiento y pago de reserva
 │   ├── actions/                  # Server Actions (admin/, auth.ts)
+│   ├── api/                      # Route Handlers (analytics/, bookings/, payments/, webhooks/)
 │   ├── robots.ts                 # robots.txt dinámico
 │   └── sitemap.ts                # sitemap.xml dinámico con hreflang
 ├── components/
 │   ├── admin/                    # Componentes del panel admin
 │   │   ├── destinos/
+│   │   ├── guias/
 │   │   ├── paquetes/
+│   │   ├── proveedores/
+│   │   ├── reservas/
+│   │   ├── viajes/
 │   │   └── ui/                   # Shared admin UI (AdminTable, ConfirmDialog, etc.)
+│   ├── booking/                  # Checkout y reservas públicas
 │   ├── catalog/                  # Componentes públicos del catálogo
-│   ├── layout/                   # Header, Footer, AdminSidebar, MobileMenu, etc.
-│   └── shared/                   # Logo, ThemeToggle, SchemaScript, WhatsAppButton
+│   ├── destinations/             # Catálogo y hero de destinos
+│   ├── home/                     # Hero editorial, marquee, globo 3D, stack, FAQ
+│   ├── layout/                   # Header, Footer, AdminSidebar, MobileMenu, PublicLayout
+│   ├── shared/                   # Logo, PageEntrance, RevealOnScroll, SmoothScrollProvider, etc.
+│   └── transitions/              # PageTransition (View Transitions)
 ├── docs/                         # Documentación del proyecto
 ├── lib/
 │   ├── auth/                     # Utilidades de autenticación y roles
-│   ├── config/                   # Configuración de sitio, imágenes, etc.
+│   ├── config/                   # Configuración de sitio, imágenes editoriales, tags
 │   ├── format/                   # Formateadores (moneda, fechas, etc.)
+│   ├── geo/                      # Coordenadas de destinos para el globo
 │   ├── i18n/                     # Configuración de next-intl
 │   ├── logger.ts                 # Logger estructurado para errores
+│   ├── payments/                 # Cálculos, fulfillment, Wompi y recibos
+│   ├── security/                 # Rate limiting
 │   ├── supabase/                 # Clientes SSR, admin, storage, queries, errores
-│   └── utils/                    # Helpers puros (slugify, truncateWords, etc.)
+│   ├── utils/                    # Helpers puros (slugify, truncateWords, etc.)
+│   └── validation/               # Esquemas Zod
 ├── messages/                     # Traducciones next-intl (es.json, en.json)
-├── scripts/                      # Scripts de utilidad (migración de Storage)
+├── proxy.ts                      # Middleware de Next.js 16 (i18n + protección /admin)
+├── scripts/                      # Scripts de utilidad (migración de Storage, seed, media)
 ├── supabase/migrations/          # Migraciones SQL de Supabase
 ├── types/                        # Tipos TypeScript globales
 └── .env.example                  # Variables de entorno documentadas
@@ -60,7 +77,7 @@ travel-app/
 
 - `lib/auth/utils.ts` contiene `getUserRole`, `requireAuth` y `requireAdmin`.
 - `lib/auth/errors.ts` contiene `AuthResult` y `mapAuthError`.
-- El middleware (`middleware.ts`) verifica el rol admin para rutas `/{locale}/admin/*` como primera línea de defensa.
+- El proxy/middleware (`proxy.ts`) verifica el rol admin para rutas `/{locale}/admin/*` como primera línea de defensa.
 
 ### Supabase (`lib/supabase/`)
 

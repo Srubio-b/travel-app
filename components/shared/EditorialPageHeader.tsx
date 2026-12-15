@@ -67,7 +67,10 @@ export function EditorialPageHeader({
             >
               {title}
             </h1>
-            <p data-enter="subtitle" className="mt-3 text-base leading-relaxed text-white/85 sm:text-lg">
+            <p
+              data-enter="subtitle"
+              className="mt-3 text-base leading-relaxed text-white/85 sm:text-lg"
+            >
               {subtitle}
             </p>
           </header>
