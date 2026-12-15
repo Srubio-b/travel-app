@@ -392,6 +392,7 @@ export function InteractiveGlobeShowcase({ destinations, labels }: InteractiveGl
                   <button
                     key={dest.slug}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleSelectDestination(dest.slug, dest.coords)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-150 ${
                       isSelected
@@ -408,7 +409,10 @@ export function InteractiveGlobeShowcase({ destinations, labels }: InteractiveGl
 
             {selected ? (
               <div className="overflow-hidden rounded-3xl border border-white/15 bg-white/[0.06] backdrop-blur-md">
-                <div className="grid sm:grid-cols-12">
+                <div
+                  key={selected.slug}
+                  className="grid animate-[fade-in-up_260ms_ease-out] sm:grid-cols-12"
+                >
                   <div className="relative aspect-[16/10] sm:col-span-5 sm:aspect-auto sm:min-h-[240px]">
                     <Image
                       src={selected.imageUrl ?? FALLBACK_IMAGES.card}

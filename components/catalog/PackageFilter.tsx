@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/lib/i18n/navigation";
 import {
@@ -55,7 +55,9 @@ export function PackageFilter({ destinations, labels }: PackageFilterProps) {
   const currentVuelos = searchParams.get("vuelos") === "1";
   const currentTag = searchParams.get("tag") ?? "";
 
-  const [searchInput, setSearchInput] = useState(currentQ);
+  const [draftSearch, setDraftSearch] = useState<{ base: string; value: string } | null>(null);
+  const searchInput = draftSearch?.base === currentQ ? draftSearch.value : currentQ;
+  const [isPending, startFilterTransition] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -74,13 +76,13 @@ export function PackageFilter({ destinations, labels }: PackageFilterProps) {
       }
     }
     const query = params.toString();
-    startTransition(() => {
+    startFilterTransition(() => {
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
     });
   }
 
   function handleSearchChange(value: string) {
-    setSearchInput(value);
+    setDraftSearch({ base: currentQ, value });
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       updateParams({ q: value.trim() });
@@ -89,8 +91,8 @@ export function PackageFilter({ destinations, labels }: PackageFilterProps) {
 
   function handleClearAll() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    setSearchInput("");
-    startTransition(() => {
+    setDraftSearch(null);
+    startFilterTransition(() => {
       router.replace(pathname, { scroll: false });
     });
   }
@@ -111,7 +113,10 @@ export function PackageFilter({ destinations, labels }: PackageFilterProps) {
   );
 
   return (
-    <div className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <div
+      aria-busy={isPending}
+      className="space-y-4 rounded-3xl border border-border/80 bg-surface/95 p-4 shadow-lg backdrop-blur-md sm:p-5"
+    >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Scope segmented pills */}
         <div
@@ -244,7 +249,16 @@ export function PackageFilter({ destinations, labels }: PackageFilterProps) {
 
       {/* Results count & clear filters bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted">
-        <span className="font-medium">{labels.resultsCount}</span>
+        <span
+          className={`inline-flex items-center gap-2 font-medium transition-opacity duration-200 ${
+            isPending ? "opacity-70" : "opacity-100"
+          }`}
+        >
+          {isPending && (
+            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+          )}
+          <span>{labels.resultsCount}</span>
+        </span>
         {hasActiveFilters && (
           <button
             type="button"

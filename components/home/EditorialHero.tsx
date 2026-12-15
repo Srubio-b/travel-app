@@ -186,6 +186,7 @@ export function EditorialHero({
                 <Link
                   key={dest.slug}
                   href={`/destinos/${dest.slug}`}
+                  transitionTypes={["nav-forward"]}
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors duration-150 hover:border-white/50 hover:bg-white/20"
                 >
                   <span>{dest.name}</span>

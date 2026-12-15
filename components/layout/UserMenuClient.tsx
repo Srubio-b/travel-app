@@ -10,9 +10,15 @@ type UserMenuClientProps = {
   fullName: string | null;
   role: string | null;
   avatarUrl: string | null;
+  inverted?: boolean;
 };
 
-export function UserMenuClient({ fullName, role, avatarUrl }: UserMenuClientProps) {
+export function UserMenuClient({
+  fullName,
+  role,
+  avatarUrl,
+  inverted = false,
+}: UserMenuClientProps) {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -84,7 +90,15 @@ export function UserMenuClient({ fullName, role, avatarUrl }: UserMenuClientProp
   // Unauthenticated: show login link
   if (!role) {
     return (
-      <Link href="/auth/login" className="text-sm font-medium transition-colors hover:text-primary">
+      <Link
+        href="/auth/login"
+        transitionTypes={["nav-forward"]}
+        className={`transition-colors ${
+          inverted
+            ? "rounded-full px-3 py-1.5 text-sm font-medium text-white/95 hover:bg-white/15 hover:text-amber-200"
+            : "text-sm font-medium text-fg hover:text-primary"
+        }`}
+      >
         {t("login")}
       </Link>
     );
@@ -129,7 +143,9 @@ export function UserMenuClient({ fullName, role, avatarUrl }: UserMenuClientProp
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls="user-menu"
-        className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors hover:bg-surface"
+        className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+          inverted ? "text-white hover:bg-white/15" : "text-fg hover:bg-surface-subtle"
+        }`}
       >
         {avatarUrl ? (
           <Image
@@ -162,7 +178,7 @@ export function UserMenuClient({ fullName, role, avatarUrl }: UserMenuClientProp
           role="menu"
           aria-orientation="vertical"
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-border bg-surface p-1 shadow-lg"
+          className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-border bg-surface p-1 text-fg shadow-lg"
         >
           <div className="px-3 py-2 text-xs font-medium text-muted-foreground">{displayName}</div>
 

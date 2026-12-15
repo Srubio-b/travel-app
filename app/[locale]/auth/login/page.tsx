@@ -2,7 +2,7 @@
 
 import { Suspense, useActionState, useState } from "react";
 import Image from "next/image";
-import { useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { login } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
@@ -19,15 +19,14 @@ function LoginForm() {
   const t = useTranslations("auth.login");
   const tAuth = useTranslations("auth");
   const searchParams = useSearchParams();
-  const pathname = usePathname();
   const redirectParam = searchParams.get("redirect") || "";
 
   const [state, action, pending] = useActionState(login, initialState);
   const [showPassword, setShowPassword] = useState(false);
 
-  const registerHref =
-    pathname.replace(/\/login(?:\/.*)?$/, "/register") +
-    (redirectParam ? `?redirect=${encodeURIComponent(redirectParam)}` : "");
+  const registerHref = redirectParam
+    ? `/auth/register?redirect=${encodeURIComponent(redirectParam)}`
+    : "/auth/register";
 
   return (
     <div className="w-full max-w-md space-y-8">
@@ -125,9 +124,13 @@ function LoginForm() {
 
       <p className="text-center text-sm text-muted">
         {t("noAccount")}{" "}
-        <a href={registerHref} className="font-semibold text-primary hover:underline">
+        <Link
+          href={registerHref}
+          transitionTypes={["nav-forward"]}
+          className="font-semibold text-primary hover:underline"
+        >
           {t("registerLink")}
-        </a>
+        </Link>
       </p>
     </div>
   );

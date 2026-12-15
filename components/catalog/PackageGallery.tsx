@@ -1,6 +1,13 @@
 "use client";
 
-import { ViewTransition, useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  ViewTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { IconChevronLeft, IconChevronRight, IconExpand, IconX } from "@/components/shared/Icons";
@@ -36,6 +43,8 @@ export function PackageGallery({
   const safeImages =
     images.length > 0 ? images : [{ url: FALLBACK_IMAGES.destinationHero, altText: title }];
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -44,7 +53,20 @@ export function PackageGallery({
 
   const total = safeImages.length;
 
-  const close = useCallback(() => setActiveIndex(null), []);
+  const openAt = useCallback((idx: number) => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setActiveIndex(idx);
+  }, []);
+
+  const close = useCallback(() => {
+    setActiveIndex(null);
+    const target = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (target) {
+      window.requestAnimationFrame(() => target.focus());
+    }
+  }, []);
   const prev = useCallback(() => {
     setActiveIndex((idx) => (idx === null ? null : (idx - 1 + total) % total));
   }, [total]);
@@ -54,6 +76,8 @@ export function PackageGallery({
 
   useEffect(() => {
     if (activeIndex === null) return;
+
+    const focusId = window.requestAnimationFrame(() => closeBtnRef.current?.focus());
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") close();
@@ -66,6 +90,7 @@ export function PackageGallery({
     document.documentElement.style.overflow = "hidden";
 
     return () => {
+      window.cancelAnimationFrame(focusId);
       document.removeEventListener("keydown", onKeyDown);
       document.documentElement.style.overflow = previousOverflow;
     };
@@ -103,7 +128,7 @@ export function PackageGallery({
         {total === 1 && (
           <button
             type="button"
-            onClick={() => setActiveIndex(0)}
+            onClick={() => openAt(0)}
             aria-label={labels.openGallery}
             className="group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-surface-subtle sm:aspect-[21/9]"
           >
@@ -115,7 +140,7 @@ export function PackageGallery({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             <button
               type="button"
-              onClick={() => setActiveIndex(0)}
+              onClick={() => openAt(0)}
               aria-label={labels.openGallery}
               className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-surface-subtle md:col-span-7 md:aspect-[16/10]"
             >
@@ -123,7 +148,7 @@ export function PackageGallery({
             </button>
             <button
               type="button"
-              onClick={() => setActiveIndex(1)}
+              onClick={() => openAt(1)}
               aria-label={labels.openGallery}
               className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-surface-subtle md:col-span-5 md:aspect-auto"
             >
@@ -142,7 +167,7 @@ export function PackageGallery({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
             <button
               type="button"
-              onClick={() => setActiveIndex(0)}
+              onClick={() => openAt(0)}
               aria-label={labels.openGallery}
               className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-surface-subtle md:col-span-7 md:min-h-[400px]"
             >
@@ -156,7 +181,7 @@ export function PackageGallery({
                   <button
                     key={img.url}
                     type="button"
-                    onClick={() => setActiveIndex(i + 1)}
+                    onClick={() => openAt(i + 1)}
                     aria-label={labels.openGallery}
                     className={`group relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface-subtle md:aspect-auto ${
                       secondary.length === 2 ? "md:col-span-2" : ""
@@ -185,7 +210,7 @@ export function PackageGallery({
         {total > 1 && (
           <button
             type="button"
-            onClick={() => setActiveIndex(0)}
+            onClick={() => openAt(0)}
             className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/65 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-black/80"
           >
             <IconExpand className="h-3.5 w-3.5" />
@@ -202,7 +227,7 @@ export function PackageGallery({
             role="dialog"
             aria-modal="true"
             aria-label={labels.openGallery}
-            className="fixed inset-0 z-[90] flex flex-col justify-between bg-black/95 p-4 text-white sm:p-6"
+            className="fixed inset-0 z-[90] flex animate-[fade-in_180ms_ease-out] flex-col justify-between bg-black/95 p-4 text-white sm:p-6"
             onClick={close}
           >
             {/* Top bar */}
@@ -211,6 +236,7 @@ export function PackageGallery({
                 {activeIndex + 1} / {total}
               </span>
               <button
+                ref={closeBtnRef}
                 type="button"
                 onClick={close}
                 aria-label={labels.closeGallery}

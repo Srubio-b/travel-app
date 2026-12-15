@@ -7,7 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Link } from "@/lib/i18n/navigation";
 import { AmbientVideo } from "@/components/shared/AmbientVideo";
-import { PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
+import { isUnsplashUrl, PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
 import { IconArrowLeft, IconMapPin } from "@/components/shared/Icons";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -162,7 +162,7 @@ export function DestinationHero({
         </h1>
       </div>
 
-      <PhotoCreditBadge source="Unsplash" />
+      {isUnsplashUrl(imageSrc) && <PhotoCreditBadge source="Unsplash" />}
     </section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { startTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/lib/i18n/navigation";
@@ -19,7 +20,9 @@ export function LocaleSwitcher() {
   function handleChange(nextLocale: Locale) {
     const query = searchParams.toString();
     const href = query ? `${pathname}?${query}` : pathname;
-    router.replace(href, { locale: nextLocale });
+    startTransition(() => {
+      router.replace(href, { locale: nextLocale });
+    });
   }
 
   return (

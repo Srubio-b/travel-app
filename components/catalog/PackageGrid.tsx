@@ -29,7 +29,11 @@ export async function PackageGrid({ packages }: PackageGridProps) {
   }
 
   return (
-    <RevealOnScroll variant="clip" className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+    <RevealOnScroll
+      variant="clip"
+      refreshKey={packages.map((pkg) => pkg.slug).join(",")}
+      className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3"
+    >
       {packages.map((pkg) => (
         <ViewTransition key={pkg.slug} update="morph" default="none">
           <div className="h-full">

@@ -5,6 +5,13 @@ type PhotoCreditBadgeProps = {
 };
 
 /**
+ * Returns true when an image URL is served from Unsplash and should carry attribution.
+ */
+export function isUnsplashUrl(url?: string | null): boolean {
+  return Boolean(url && url.includes("images.unsplash.com"));
+}
+
+/**
  * Minimal, tasteful bottom-right attribution badge for royalty-free photography.
  */
 export function PhotoCreditBadge({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { addTransitionType, startTransition, useState, type FormEvent } from "react";
 import { useRouter } from "@/lib/i18n/navigation";
 import { IconChevronDown, IconGlobe, IconMapPin, IconSearch } from "@/components/shared/Icons";
 
@@ -32,7 +32,10 @@ export function TripSearchBar({ destinations, labels }: TripSearchBarProps) {
     if (scope) params.set("tipo", scope);
     if (destinationSlug) params.set("destino", destinationSlug);
     const query = params.toString();
-    router.push(query ? `/paquetes?${query}` : "/paquetes");
+    startTransition(() => {
+      addTransitionType("nav-forward");
+      router.push(query ? `/paquetes?${query}` : "/paquetes");
+    });
   }
 
   const scopeOptions: { value: ScopeOption; label: string }[] = [

@@ -54,9 +54,8 @@ export function PageEntrance({ children, className }: PageEntranceProps) {
           tl.from(
             media,
             {
-              scale: 1.05,
-              opacity: 0.75,
-              duration: 0.95,
+              scale: 1.035,
+              duration: 0.85,
               ease: "power2.out",
               clearProps: "transform",
             },
@@ -68,11 +67,11 @@ export function PageEntrance({ children, className }: PageEntranceProps) {
           tl.from(
             kickers,
             {
-              y: -10,
+              y: -8,
               opacity: 0,
-              duration: 0.5,
+              duration: 0.45,
               ease: "power2.out",
-              stagger: 0.05,
+              stagger: 0.04,
               clearProps: "transform",
             },
             0.04,
@@ -83,13 +82,13 @@ export function PageEntrance({ children, className }: PageEntranceProps) {
           tl.from(
             titles,
             {
-              y: 28,
+              y: 18,
               opacity: 0,
-              duration: 0.72,
-              stagger: 0.06,
+              duration: 0.62,
+              stagger: 0.05,
               clearProps: "transform",
             },
-            0.08,
+            0.05,
           );
         }
 
@@ -97,13 +96,13 @@ export function PageEntrance({ children, className }: PageEntranceProps) {
           tl.from(
             subtitles,
             {
-              y: 20,
+              y: 14,
               opacity: 0,
-              duration: 0.64,
-              stagger: 0.05,
+              duration: 0.58,
+              stagger: 0.04,
               clearProps: "transform",
             },
-            0.15,
+            0.1,
           );
         }
 
@@ -111,14 +110,14 @@ export function PageEntrance({ children, className }: PageEntranceProps) {
           tl.from(
             mediaCards,
             {
-              y: 22,
-              scale: 0.985,
+              y: 16,
+              scale: 0.99,
               opacity: 0,
-              duration: 0.75,
-              stagger: 0.07,
+              duration: 0.65,
+              stagger: 0.06,
               clearProps: "transform",
             },
-            0.12,
+            0.08,
           );
         }
 
@@ -128,10 +127,10 @@ export function PageEntrance({ children, className }: PageEntranceProps) {
             {
               scaleX: 0,
               transformOrigin: "left center",
-              duration: 0.68,
+              duration: 0.6,
               clearProps: "transform",
             },
-            0.18,
+            0.12,
           );
         }
 
@@ -139,13 +138,13 @@ export function PageEntrance({ children, className }: PageEntranceProps) {
           tl.from(
             items,
             {
-              y: 20,
+              y: 14,
               opacity: 0,
-              duration: 0.62,
-              stagger: 0.06,
+              duration: 0.58,
+              stagger: 0.05,
               clearProps: "transform",
             },
-            0.18,
+            0.12,
           );
         }
 
@@ -153,13 +152,13 @@ export function PageEntrance({ children, className }: PageEntranceProps) {
           tl.from(
             asides,
             {
-              y: 24,
+              y: 14,
               opacity: 0,
-              duration: 0.7,
-              stagger: 0.08,
+              duration: 0.62,
+              stagger: 0.06,
               clearProps: "transform",
             },
-            0.22,
+            0.15,
           );
         }
       });

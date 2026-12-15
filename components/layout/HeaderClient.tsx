@@ -1,15 +1,15 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import { Logo } from "@/components/shared/Logo";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
 import { MobileMenu } from "@/components/layout/MobileMenu";
+import { UserMenu } from "@/components/layout/UserMenu";
 import { IconWhatsApp } from "@/components/shared/Icons";
 
 type HeaderClientProps = {
-  transparent?: boolean;
   labels: {
     home: string;
     packages: string;
@@ -20,29 +20,41 @@ type HeaderClientProps = {
     whatsappCta: string;
   };
   whatsappHref: string | null;
-  userMenu: ReactNode;
 };
 
-export function HeaderClient({
-  transparent = false,
-  labels,
-  whatsappHref,
-  userMenu,
-}: HeaderClientProps) {
+export function HeaderClient({ labels, whatsappHref }: HeaderClientProps) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
 
+  const isHidden =
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/auth" ||
+    pathname.startsWith("/auth/");
+
+  const hasDarkHero =
+    pathname === "/" ||
+    pathname === "/paquetes" ||
+    pathname === "/destinos" ||
+    pathname.startsWith("/destinos/") ||
+    pathname === "/guias";
+
   useEffect(() => {
-    if (!transparent) return;
+    if (!hasDarkHero) return;
     const onScroll = () => {
       setScrolled(window.scrollY > 36);
     };
-    onScroll();
+    const initId = window.requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [transparent]);
+    return () => {
+      window.cancelAnimationFrame(initId);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [hasDarkHero, pathname]);
 
-  const isOverHero = transparent && !scrolled;
+  if (isHidden) return null;
+
+  const isOverHero = hasDarkHero && !scrolled;
 
   const currentTabIndex =
     pathname === "/"
@@ -76,10 +88,10 @@ export function HeaderClient({
 
   return (
     <header
-      className={`${transparent ? "fixed inset-x-0 top-0" : "sticky top-0"} z-40 transition-all duration-300 ${
+      className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${
         isOverHero
           ? "border-b border-white/[0.04] bg-gradient-to-b from-black/28 via-black/10 to-transparent text-white"
-          : "border-b border-border/80 bg-bg/85 text-fg backdrop-blur-xl shadow-xs"
+          : "border-b border-border/80 bg-bg/85 text-fg shadow-xs backdrop-blur-xl"
       }`}
       style={{ viewTransitionName: "site-header" }}
     >
@@ -120,7 +132,7 @@ export function HeaderClient({
               : ""
           }`}
         >
-          {userMenu}
+          <UserMenu inverted={isOverHero} />
           <Suspense fallback={<div className="h-8 w-16 rounded-full bg-surface-subtle" />}>
             <LocaleSwitcher />
           </Suspense>
@@ -150,7 +162,7 @@ export function HeaderClient({
             whatsappCta: labels.whatsappCta,
           }}
           whatsappHref={whatsappHref}
-          userMenu={userMenu}
+          userMenu={<UserMenu />}
           inverted={isOverHero}
         />
       </div>

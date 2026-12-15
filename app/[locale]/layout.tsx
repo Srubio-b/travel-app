@@ -6,6 +6,10 @@ import { notFound } from "next/navigation";
 import { routing } from "@/lib/i18n/routing";
 import { ThemeProvider, themeAntiFlashScript } from "@/components/shared/ThemeProvider";
 import { SmoothScrollProvider } from "@/components/shared/SmoothScrollProvider";
+import { SkipLink } from "@/components/shared/SkipLink";
+import { Header } from "@/components/layout/Header";
+import { FloatingWhatsAppSlot } from "@/components/layout/FloatingWhatsAppSlot";
+import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import { SchemaScript } from "@/components/shared/SchemaScript";
 import {
   AGENCY_EMAIL,
@@ -110,7 +114,14 @@ export default async function LocaleLayout({
         <SchemaScript schema={businessSchema} />
         <NextIntlClientProvider>
           <ThemeProvider>
-            <SmoothScrollProvider>{children}</SmoothScrollProvider>
+            <SmoothScrollProvider>
+              <SkipLink />
+              <Header />
+              {children}
+              <FloatingWhatsAppSlot>
+                <WhatsAppButton floating />
+              </FloatingWhatsAppSlot>
+            </SmoothScrollProvider>
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

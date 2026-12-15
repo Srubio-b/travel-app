@@ -2,7 +2,6 @@
 
 import { useState, useActionState } from "react";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { register } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
@@ -18,12 +17,9 @@ const initialState = { success: false, error: "" } as AuthResult;
 export default function RegisterPage() {
   const t = useTranslations("auth.register");
   const tAuth = useTranslations("auth");
-  const pathname = usePathname();
   const [state, action, pending] = useActionState(register, initialState);
   const [passwordErr, setPasswordErr] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
-  const loginHref = pathname.replace(/\/register(?:\/.*)?$/, "/login");
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     const form = e.currentTarget;
@@ -105,9 +101,13 @@ export default function RegisterPage() {
                   <p className="text-sm font-medium leading-relaxed">{t("confirmationMessage")}</p>
                 </div>
                 <p className="text-center text-sm text-muted">
-                  <a href={loginHref} className="font-semibold text-primary hover:underline">
+                  <Link
+                    href="/auth/login"
+                    transitionTypes={["nav-back"]}
+                    className="font-semibold text-primary hover:underline"
+                  >
                     {t("loginLink")}
-                  </a>
+                  </Link>
                 </p>
               </div>
             ) : (
@@ -203,9 +203,13 @@ export default function RegisterPage() {
 
                 <p className="text-center text-sm text-muted">
                   {t("hasAccount")}{" "}
-                  <a href={loginHref} className="font-semibold text-primary hover:underline">
+                  <Link
+                    href="/auth/login"
+                    transitionTypes={["nav-back"]}
+                    className="font-semibold text-primary hover:underline"
+                  >
                     {t("loginLink")}
-                  </a>
+                  </Link>
                 </p>
               </>
             )}

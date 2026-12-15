@@ -6,7 +6,7 @@ import { formatCOP } from "@/lib/format/currency";
 import type { PackageCardData } from "@/lib/supabase/queries";
 import { FALLBACK_IMAGES } from "@/lib/config/images";
 import { PACKAGE_EXPERIENCE_TAGS } from "@/lib/config/tags";
-import { PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
+import { isUnsplashUrl, PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
 import { TiltCard } from "@/components/shared/TiltCard";
 import { IconArrowRight, IconClock, IconMapPin, IconPlane } from "@/components/shared/Icons";
 
@@ -78,7 +78,9 @@ export async function PackageCard({ pkg, enableSharedTransition = true }: Packag
             </span>
           </div>
 
-          <PhotoCreditBadge source="Unsplash" className="!bottom-2.5 !right-2.5 text-[9.5px]" />
+          {isUnsplashUrl(pkg.primaryImage?.url) && (
+            <PhotoCreditBadge source="Unsplash" className="!bottom-2.5 !right-2.5 text-[9.5px]" />
+          )}
         </Link>
 
         <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -118,7 +120,7 @@ export async function PackageCard({ pkg, enableSharedTransition = true }: Packag
             </div>
           )}
 
-          <div className="mt-auto flex items-end justify-between gap-4 border-t border-border/70 pt-4 mt-5">
+          <div className="mt-auto flex items-end justify-between gap-4 border-t border-border/70 pt-5">
             <div>
               <span className="block text-xs font-medium text-muted">{t("fromPrice")}</span>
               <p className="font-display text-xl font-bold tabular-nums text-fg">

@@ -14,7 +14,7 @@ type UserMenuState = {
  * Client-side user session menu so Header does not call `cookies()`,
  * keeping all public catalog pages statically cacheable via ISR.
  */
-export function UserMenu() {
+export function UserMenu({ inverted = false }: { inverted?: boolean }) {
   const [state, setState] = useState<UserMenuState>({
     fullName: null,
     role: null,
@@ -73,5 +73,12 @@ export function UserMenu() {
     };
   }, []);
 
-  return <UserMenuClient fullName={state.fullName} role={state.role} avatarUrl={state.avatarUrl} />;
+  return (
+    <UserMenuClient
+      fullName={state.fullName}
+      role={state.role}
+      avatarUrl={state.avatarUrl}
+      inverted={inverted}
+    />
+  );
 }

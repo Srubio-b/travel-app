@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -43,6 +44,8 @@ export function MobileMenu({
 }: MobileMenuProps) {
   const [openForPath, setOpenForPath] = useState<string | null>(null);
   const pathname = usePathname();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -62,7 +65,10 @@ export function MobileMenu({
             ? 3
             : 0;
 
-  const close = useCallback(() => setOpenForPath(null), []);
+  const close = useCallback(() => {
+    setOpenForPath(null);
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
   const toggle = useCallback(
     () => setOpenForPath((current) => (current === pathname ? null : pathname)),
     [pathname],
@@ -70,11 +76,15 @@ export function MobileMenu({
 
   useEffect(() => {
     if (!open) return;
+    const focusTimer = window.requestAnimationFrame(() => closeRef.current?.focus());
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") close();
     }
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusTimer);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open, close]);
 
   useEffect(() => {
@@ -87,6 +97,7 @@ export function MobileMenu({
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={toggle}
         aria-label={labels.toggleMenu}
@@ -104,20 +115,21 @@ export function MobileMenu({
         open &&
         createPortal(
           <div
-            className="fixed inset-0 z-[80] flex justify-end bg-black/50 backdrop-blur-xs md:hidden"
+            className="fixed inset-0 z-[80] flex animate-[fade-in_180ms_ease-out] justify-end bg-black/50 backdrop-blur-xs md:hidden"
             onClick={close}
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-label={labels.toggleMenu}
-              className="flex h-full w-full max-w-sm flex-col justify-between border-l border-border bg-surface p-6 shadow-2xl"
+              className="flex h-full w-full max-w-sm animate-[slide-in-right_240ms_cubic-bezier(0.22,1,0.36,1)] flex-col justify-between border-l border-border bg-surface p-6 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div>
                 <div className="flex items-center justify-between border-b border-border pb-4">
                   <Logo compact />
                   <button
+                    ref={closeRef}
                     type="button"
                     onClick={close}
                     aria-label={labels.toggleMenu}

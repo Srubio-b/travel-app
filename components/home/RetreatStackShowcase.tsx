@@ -9,7 +9,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { formatCOP } from "@/lib/format/currency";
 import { FALLBACK_IMAGES } from "@/lib/config/images";
 import { MagneticButton } from "@/components/shared/MagneticButton";
-import { PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
+import { isUnsplashUrl, PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
 import { IconArrowRight, IconClock, IconMapPin, IconPlane } from "@/components/shared/Icons";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -126,7 +126,9 @@ export function RetreatStackShowcase({ packages, labels }: RetreatStackShowcaseP
                   </span>
                 </div>
 
-                <PhotoCreditBadge source="Unsplash" className="!bottom-3.5 !right-3.5" />
+                {isUnsplashUrl(pkg.primaryImage?.url) && (
+                  <PhotoCreditBadge source="Unsplash" className="!bottom-3.5 !right-3.5" />
+                )}
               </Link>
 
               <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-5 lg:p-11">

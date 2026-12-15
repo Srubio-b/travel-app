@@ -201,11 +201,55 @@ dialog::backdrop {
   backdrop-filter: blur(2px);
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nav-shimmer {
+  0% {
+    transform: translate3d(-40%, 0, 0) scaleX(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(25%, 0, 0) scaleX(0.75);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(100%, 0, 0) scaleX(0.35);
+    opacity: 0.55;
+  }
+}
+
 /* ───── View Transitions ───── */
 
 :root {
-  --duration-page: 220ms;
-  --duration-move: 420ms;
+  --duration-page: 200ms;
+  --duration-move: 360ms;
   --ease-page: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -268,14 +312,15 @@ dialog::backdrop {
 
 /* Pinned Persistent Elements */
 ::view-transition-group(site-header) {
-  animation: none;
+  animation-duration: var(--duration-page);
+  animation-timing-function: var(--ease-page);
   z-index: 100;
 }
 ::view-transition-old(site-header) {
-  display: none;
+  animation: var(--duration-page) var(--ease-page) both vt-fade-out;
 }
 ::view-transition-new(site-header) {
-  animation: none;
+  animation: var(--duration-page) var(--ease-page) both vt-fade-in;
 }
 
 ::view-transition-group(floating-whatsapp) {

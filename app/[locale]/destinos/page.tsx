@@ -49,18 +49,19 @@ export default async function DestinosPage({ params }: DestinosPageProps) {
 
   return (
     <PublicLayout transparentHeader transitionKey="destinos">
-      <EditorialPageHeader
-        eyebrow="Atlas · L&A Viajes"
-        title={t("title")}
-        subtitle={t("subtitle")}
-        backgroundImageSrc={EDITORIAL_PHOTOS.destinationsHeader.url}
-        photoCredit={{
-          author: EDITORIAL_PHOTOS.destinationsHeader.author,
-          source: EDITORIAL_PHOTOS.destinationsHeader.source,
-        }}
-      />
-
       <PageEntrance>
+        <EditorialPageHeader
+          standalone={false}
+          eyebrow="Atlas · L&A Viajes"
+          title={t("title")}
+          subtitle={t("subtitle")}
+          backgroundImageSrc={EDITORIAL_PHOTOS.destinationsHeader.url}
+          photoCredit={{
+            author: EDITORIAL_PHOTOS.destinationsHeader.author,
+            source: EDITORIAL_PHOTOS.destinationsHeader.source,
+          }}
+        />
+
         <section className="container-page relative z-20 -mt-7 pb-20 sm:pb-24">
           {destinations.length === 0 ? (
             <div

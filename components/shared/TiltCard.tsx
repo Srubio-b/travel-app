@@ -31,23 +31,26 @@ export function TiltCard({ children, className = "", maxDeg = 3.2 }: TiltCardPro
     const rotateY = (px - 0.5) * (maxDeg * 2);
     const rotateX = (0.5 - py) * (maxDeg * 2);
 
+    el.style.willChange = "transform";
     el.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(0)`;
     el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
     el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
   };
 
-  const handlePointerLeave = () => {
+  const resetTilt = () => {
     const el = ref.current;
     if (!el) return;
-    el.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0)";
+    el.style.transform = "";
+    el.style.willChange = "";
   };
 
   return (
     <div
       ref={ref}
       onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className={`group/tilt relative transition-transform duration-300 ease-out-expo will-change-transform ${className}`}
+      onPointerLeave={resetTilt}
+      onPointerDown={resetTilt}
+      className={`group/tilt relative transition-transform duration-300 ease-out-expo ${className}`}
     >
       {children}
       <div
