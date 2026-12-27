@@ -199,7 +199,7 @@ export const updateDestino = withAdminAction<ActionResult>(
 
     const { data: previousDest } = await adminClient
       .from("destinations")
-      .select("image_url, hero_image_url")
+      .select("slug, image_url, hero_image_url")
       .eq("id", id)
       .maybeSingle();
 
@@ -267,6 +267,9 @@ export const updateDestino = withAdminAction<ActionResult>(
     }
 
     revalidateDestinoPaths(slug);
+    if (previousDest?.slug && previousDest.slug !== slug) {
+      revalidateDestinoPaths(previousDest.slug);
+    }
     redirect(`/${locale}/admin/destinos`);
   },
 );

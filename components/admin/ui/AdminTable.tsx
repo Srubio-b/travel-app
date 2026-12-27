@@ -77,7 +77,7 @@ export function AdminTable<T extends { id: string }>({
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-muted">
+            <thead className="border-b border-border bg-surface-subtle">
               <tr>
                 {columns.map((col) => (
                   <th

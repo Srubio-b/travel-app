@@ -149,6 +149,7 @@ export const updateReserva = withAdminAction<ActionResult>(
         total_cop: input.total_cop,
         deposit_cop: input.deposit_cop,
         internal_notes: input.internal_notes,
+        updated_at: new Date().toISOString(),
       })
       .eq("id", id)
       .select("booking_code")
@@ -170,9 +171,18 @@ export const cancelReserva = withAdminAction<ActionResult>(
       return { success: false, error: "ID de reserva no proporcionado." };
     }
 
+    const { data: existing } = await adminClient
+      .from("bookings")
+      .select("booking_code, status, departure_id, travelers_count")
+      .eq("id", id)
+      .maybeSingle();
+
     const { data: booking, error } = await adminClient
       .from("bookings")
-      .update({ status: "cancelled" })
+      .update({
+        status: "cancelled",
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", id)
       .select("booking_code")
       .maybeSingle();
@@ -181,7 +191,32 @@ export const cancelReserva = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(error, locale) };
     }
 
-    revalidateReservaPaths(booking?.booking_code);
+    if (
+      existing &&
+      existing.status !== "cancelled" &&
+      existing.status !== "refunded" &&
+      existing.departure_id
+    ) {
+      const { data: dep } = await adminClient
+        .from("package_departures")
+        .select("booked_seats, total_seats, status")
+        .eq("id", existing.departure_id)
+        .maybeSingle();
+
+      if (dep) {
+        const nextBooked = Math.max(0, dep.booked_seats - existing.travelers_count);
+        const nextStatus = dep.status === "sold_out" ? "open" : dep.status;
+        await adminClient
+          .from("package_departures")
+          .update({
+            booked_seats: nextBooked,
+            status: nextStatus,
+          })
+          .eq("id", existing.departure_id);
+      }
+    }
+
+    revalidateReservaPaths(booking?.booking_code ?? existing?.booking_code);
     return { success: true };
   },
 );

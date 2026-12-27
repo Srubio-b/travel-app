@@ -10,6 +10,7 @@ export type GalleryImageItem = {
 };
 
 function getPublicImageUrl(path: string): string {
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base) return path;
   return `${base}/storage/v1/object/public/package-images/${path}`;

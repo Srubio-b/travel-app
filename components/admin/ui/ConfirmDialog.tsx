@@ -82,7 +82,7 @@ export function ConfirmDialog({
           ref={cancelRef}
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-fg transition-colors hover:bg-muted"
+          className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-fg transition-colors hover:bg-surface-subtle"
         >
           {cancelLabel}
         </button>

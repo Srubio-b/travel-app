@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AdminTable } from "@/components/admin/ui/AdminTable";
@@ -67,7 +67,7 @@ const STATUS_BADGES: Record<BookingStatus, string> = {
   deposit_paid: "bg-primary-subtle text-primary",
   paid_in_full: "bg-success-subtle text-success",
   cancelled: "bg-destructive-subtle text-destructive",
-  refunded: "bg-surface-muted text-fg-muted",
+  refunded: "bg-surface-subtle text-muted",
 };
 
 export function ReservaListClient({
@@ -85,7 +85,8 @@ export function ReservaListClient({
   const pathname = usePathname();
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const cancelFormRef = useRef<HTMLFormElement>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [, startCancelTransition] = useTransition();
 
   const handleSearch = (value: string) => {
     const params = new URLSearchParams();
@@ -99,8 +100,20 @@ export function ReservaListClient({
   };
 
   const handleConfirmCancel = () => {
-    cancelFormRef.current?.requestSubmit();
+    if (!cancelId) return;
+    const targetId = cancelId;
     setCancelId(null);
+    setActionError(null);
+    const fd = new FormData();
+    fd.set("id", targetId);
+    startCancelTransition(async () => {
+      const res = await cancelAction(null, fd);
+      if (res && !res.success) {
+        setActionError(res.error ?? "No se pudo cancelar la reserva.");
+      } else {
+        router.refresh();
+      }
+    });
   };
 
   const getCheckoutUrl = (bookingCode: string) => `${siteUrl}/${locale}/reservar/${bookingCode}`;
@@ -131,7 +144,7 @@ export function ReservaListClient({
         <h2 className="text-xl font-semibold text-fg">{labels.title}</h2>
         <Link
           href={`${basePath}/crear`}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-deep"
         >
           {labels.create}
         </Link>
@@ -142,6 +155,15 @@ export function ReservaListClient({
           {migrationNotice}
         </div>
       ) : null}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm text-destructive"
+        >
+          {actionError}
+        </div>
+      )}
 
       <AdminTable
         data={data}
@@ -165,7 +187,7 @@ export function ReservaListClient({
             render: (row) => (
               <div>
                 <p className="font-medium text-fg">{row.client_name}</p>
-                <p className="text-xs text-fg-muted">{row.client_phone}</p>
+                <p className="text-xs text-muted">{row.client_phone}</p>
               </div>
             ),
           },
@@ -181,7 +203,7 @@ export function ReservaListClient({
             render: (row) => (
               <div>
                 <p className="font-medium text-fg">{formatCOP(row.amount_paid_cop)}</p>
-                <p className="text-xs text-fg-muted">Min: {formatCOP(row.deposit_cop)}</p>
+                <p className="text-xs text-muted">Min: {formatCOP(row.deposit_cop)}</p>
               </div>
             ),
           },
@@ -191,7 +213,7 @@ export function ReservaListClient({
             render: (row) => (
               <span
                 className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  STATUS_BADGES[row.status] ?? "bg-surface-muted text-fg"
+                  STATUS_BADGES[row.status] ?? "bg-surface-subtle text-fg"
                 }`}
               >
                 {labels.statusLabels[row.status] ?? row.status}
@@ -208,7 +230,7 @@ export function ReservaListClient({
             <button
               type="button"
               onClick={() => handleCopyLink(row)}
-              className="rounded-md px-2.5 py-1 text-xs font-medium text-fg transition-colors hover:bg-surface-muted"
+              className="rounded-md px-2.5 py-1 text-xs font-medium text-fg transition-colors hover:bg-surface-subtle"
             >
               {copiedId === row.id ? labels.copiedLink : labels.copyLink}
             </button>
@@ -240,16 +262,6 @@ export function ReservaListClient({
         onConfirm={handleConfirmCancel}
         onCancel={() => setCancelId(null)}
       />
-
-      <form
-        ref={cancelFormRef}
-        action={async (formData: FormData) => {
-          await cancelAction(null, formData);
-        }}
-        className="hidden"
-      >
-        <input type="hidden" name="id" value={cancelId ?? ""} readOnly />
-      </form>
     </>
   );
 }

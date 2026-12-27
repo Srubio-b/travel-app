@@ -70,7 +70,7 @@ export function AdminFormLayout({
 
         <Link
           href={backHref}
-          className="rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-muted"
+          className="rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-subtle"
         >
           {cancelLabel}
         </Link>

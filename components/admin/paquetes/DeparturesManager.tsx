@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { formatCOP } from "@/lib/format/currency";
 import type { ActionResult, PackageDeparture } from "@/types";
 
@@ -40,15 +41,31 @@ export function DeparturesManager({
   deleteAction,
   labels,
 }: DeparturesManagerProps) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [createState, createFormAction, isCreating] = useActionState(createAction, null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, startDeleteTransition] = useTransition();
 
+  useEffect(() => {
+    if (createState?.success) {
+      formRef.current?.reset();
+      router.refresh();
+    }
+  }, [createState, router]);
+
   const handleDelete = (departureId: string) => {
+    setDeleteError(null);
     const fd = new FormData();
     fd.set("id", departureId);
     fd.set("package_id", packageId);
     startDeleteTransition(async () => {
-      await deleteAction(null, fd);
+      const res = await deleteAction(null, fd);
+      if (res && !res.success) {
+        setDeleteError(res.error ?? "No se pudo eliminar la salida.");
+      } else {
+        router.refresh();
+      }
     });
   };
 
@@ -61,7 +78,7 @@ export function DeparturesManager({
   return (
     <section className="rounded-xl border border-border bg-surface p-6">
       <h2 className="text-lg font-semibold text-fg">{labels.title}</h2>
-      <p className="mt-1 text-sm text-fg-muted">{labels.subtitle}</p>
+      <p className="mt-1 text-sm text-muted">{labels.subtitle}</p>
 
       {migrationMissing ? (
         <div className="mt-4 rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-sm text-fg">
@@ -75,7 +92,14 @@ export function DeparturesManager({
             </div>
           ) : null}
 
+          {deleteError ? (
+            <div className="mt-4 rounded-lg border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm text-destructive">
+              {deleteError}
+            </div>
+          ) : null}
+
           <form
+            ref={formRef}
             action={createFormAction}
             className="mt-5 grid grid-cols-1 gap-4 rounded-lg border border-border bg-bg p-4 sm:grid-cols-2 lg:grid-cols-4"
           >
@@ -153,7 +177,7 @@ export function DeparturesManager({
               <button
                 type="submit"
                 disabled={isCreating}
-                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover disabled:opacity-50"
+                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-deep disabled:opacity-50"
               >
                 {isCreating ? labels.adding : labels.addCta}
               </button>
@@ -162,7 +186,7 @@ export function DeparturesManager({
 
           <div className="mt-5 space-y-2.5">
             {departures.length === 0 ? (
-              <p className="text-sm text-fg-muted">{labels.empty}</p>
+              <p className="text-sm text-muted">{labels.empty}</p>
             ) : (
               departures.map((dep) => (
                 <div
@@ -174,7 +198,7 @@ export function DeparturesManager({
                       {dep.departure_date}
                       {dep.return_date ? ` → ${dep.return_date}` : ""}
                     </p>
-                    <p className="text-xs text-fg-muted">
+                    <p className="text-xs text-muted">
                       {labels.seatsSummary
                         .replace("{booked}", String(dep.booked_seats))
                         .replace("{total}", String(dep.total_seats))}

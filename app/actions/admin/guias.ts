@@ -172,7 +172,7 @@ export const updateGuia = withAdminAction<ActionResult>(
 
     const { data: previous } = await adminClient
       .from("travel_guides")
-      .select("cover_image_url, published_at")
+      .select("slug, cover_image_url, published_at")
       .eq("id", id)
       .maybeSingle();
 
@@ -223,6 +223,9 @@ export const updateGuia = withAdminAction<ActionResult>(
     }
 
     revalidateGuiaPaths(slug);
+    if (previous?.slug && previous.slug !== slug) {
+      revalidateGuiaPaths(previous.slug);
+    }
     redirect(`/${locale}/admin/guias`);
   },
 );

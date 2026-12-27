@@ -108,6 +108,10 @@ export async function moveImage(bucket: string, fromPath: string, toPath: string
  * Deletes a file from the specified Storage bucket using the admin client.
  */
 export async function deleteImage(bucket: string, path: string): Promise<void> {
+  if (!path || path.startsWith("http://") || path.startsWith("https://")) {
+    return;
+  }
+
   const supabase = createAdminClient();
 
   const { error } = await supabase.storage.from(bucket).remove([path]);

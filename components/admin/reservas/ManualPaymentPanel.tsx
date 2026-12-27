@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { formatCOP } from "@/lib/format/currency";
 import type { ActionResult, Payment } from "@/types";
 
@@ -38,13 +39,20 @@ export function ManualPaymentPanel({
   action,
   labels,
 }: ManualPaymentPanelProps) {
+  const router = useRouter();
   const [state, formAction, isPending] = useActionState(action, null);
+
+  useEffect(() => {
+    if (state?.success) {
+      router.refresh();
+    }
+  }, [state, router]);
 
   return (
     <div className="space-y-6 rounded-xl border border-border bg-surface p-6">
       <div>
         <h3 className="text-lg font-semibold text-fg">{labels.title}</h3>
-        <p className="mt-1 text-sm text-fg-muted">{labels.subtitle}</p>
+        <p className="mt-1 text-sm text-muted">{labels.subtitle}</p>
       </div>
 
       {state && !state.success ? (
@@ -126,7 +134,7 @@ export function ManualPaymentPanel({
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-deep disabled:opacity-50"
           >
             {isPending ? labels.submitting : labels.submit}
           </button>
@@ -136,7 +144,7 @@ export function ManualPaymentPanel({
       <div className="border-t border-border pt-4">
         <h4 className="mb-3 text-sm font-semibold text-fg">{labels.historyTitle}</h4>
         {payments.length === 0 ? (
-          <p className="text-sm text-fg-muted">{labels.historyEmpty}</p>
+          <p className="text-sm text-muted">{labels.historyEmpty}</p>
         ) : (
           <div className="space-y-2">
             {payments.map((payment) => (
@@ -146,10 +154,10 @@ export function ManualPaymentPanel({
               >
                 <div>
                   <span className="font-semibold text-fg">{formatCOP(payment.amount_cop)}</span>
-                  <span className="ml-2 text-xs text-fg-muted">
+                  <span className="ml-2 text-xs text-muted">
                     ({payment.provider} · {payment.kind})
                   </span>
-                  <p className="font-mono text-xs text-fg-muted">{payment.provider_reference}</p>
+                  <p className="font-mono text-xs text-muted">{payment.provider_reference}</p>
                 </div>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${

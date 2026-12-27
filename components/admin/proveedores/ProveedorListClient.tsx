@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { AdminTable } from "@/components/admin/ui/AdminTable";
@@ -47,7 +47,8 @@ export function ProveedorListClient({
   const router = useRouter();
   const pathname = usePathname();
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const deleteFormRef = useRef<HTMLFormElement>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [, startDeleteTransition] = useTransition();
 
   const handleSearch = (value: string) => {
     const params = new URLSearchParams();
@@ -61,10 +62,20 @@ export function ProveedorListClient({
   };
 
   const handleConfirmDelete = () => {
-    if (deleteFormRef.current) {
-      deleteFormRef.current.requestSubmit();
-    }
+    if (!deleteId) return;
+    const targetId = deleteId;
     setDeleteId(null);
+    setActionError(null);
+    const fd = new FormData();
+    fd.set("id", targetId);
+    startDeleteTransition(async () => {
+      const res = await deleteAction(null, fd);
+      if (res && !res.success) {
+        setActionError(res.error ?? "No se pudo completar la operación.");
+      } else {
+        router.refresh();
+      }
+    });
   };
 
   return (
@@ -82,6 +93,15 @@ export function ProveedorListClient({
       {migrationMissing && (
         <div className="mb-6 rounded-xl border border-accent/40 bg-accent-subtle px-4 py-3 text-sm text-accent-foreground">
           {labels.migrationNotice}
+        </div>
+      )}
+
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm text-destructive"
+        >
+          {actionError}
         </div>
       )}
 
@@ -137,16 +157,6 @@ export function ProveedorListClient({
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteId(null)}
       />
-
-      <form
-        ref={deleteFormRef}
-        action={async (formData: FormData) => {
-          await deleteAction(null, formData);
-        }}
-        className="hidden"
-      >
-        <input type="hidden" name="id" value={deleteId ?? ""} readOnly />
-      </form>
     </>
   );
 }

@@ -143,8 +143,8 @@ export function ReservaFormFields({
             </select>
           </div>
         ) : (
-          <div className="rounded-lg border border-border bg-surface-muted px-4 py-3 text-sm">
-            <span className="font-medium text-fg-muted">{labels.package}: </span>
+          <div className="rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm">
+            <span className="font-medium text-muted">{labels.package}: </span>
             <span className="font-semibold text-fg">{selectedPkgTitle}</span>
           </div>
         )}
@@ -161,7 +161,7 @@ export function ReservaFormFields({
               required
               readOnly={mode === "edit"}
               defaultValue={initialValues?.client_name ?? ""}
-              className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-primary focus:outline-none read-only:bg-surface-muted"
+              className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-primary focus:outline-none read-only:bg-surface-subtle"
             />
           </div>
 
@@ -176,7 +176,7 @@ export function ReservaFormFields({
               required
               readOnly={mode === "edit"}
               defaultValue={initialValues?.client_email ?? ""}
-              className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-primary focus:outline-none read-only:bg-surface-muted"
+              className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-primary focus:outline-none read-only:bg-surface-subtle"
             />
           </div>
         </div>
@@ -194,7 +194,7 @@ export function ReservaFormFields({
               readOnly={mode === "edit"}
               placeholder="+57 318 370 0886"
               defaultValue={initialValues?.client_phone ?? ""}
-              className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-primary focus:outline-none read-only:bg-surface-muted"
+              className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-primary focus:outline-none read-only:bg-surface-subtle"
             />
           </div>
 
@@ -208,7 +208,7 @@ export function ReservaFormFields({
               type="text"
               readOnly={mode === "edit"}
               defaultValue={initialValues?.client_document ?? ""}
-              className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-primary focus:outline-none read-only:bg-surface-muted"
+              className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-primary focus:outline-none read-only:bg-surface-subtle"
             />
           </div>
         </div>

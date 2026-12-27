@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useTransition } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { AdminTable } from "@/components/admin/ui/AdminTable";
@@ -58,7 +58,8 @@ export function DestinoListClient({
   const router = useRouter();
   const pathname = usePathname();
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const deleteFormRef = useRef<HTMLFormElement>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [, startDeleteTransition] = useTransition();
 
   const handleSearch = (value: string) => {
     const params = new URLSearchParams();
@@ -76,10 +77,20 @@ export function DestinoListClient({
   };
 
   const handleConfirmDelete = () => {
-    if (deleteFormRef.current) {
-      deleteFormRef.current.requestSubmit();
-    }
+    if (!deleteId) return;
+    const targetId = deleteId;
     setDeleteId(null);
+    setActionError(null);
+    const fd = new FormData();
+    fd.set("id", targetId);
+    startDeleteTransition(async () => {
+      const res = await deleteAction(null, fd);
+      if (res && !res.success) {
+        setActionError(res.error ?? "No se pudo completar la operación.");
+      } else {
+        router.refresh();
+      }
+    });
   };
 
   return (
@@ -94,6 +105,15 @@ export function DestinoListClient({
           {labels.create}
         </Link>
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm text-destructive"
+        >
+          {actionError}
+        </div>
+      )}
 
       {/* ── Table ───────────────────────────── */}
       <AdminTable
@@ -131,7 +151,7 @@ export function DestinoListClient({
             <input type="hidden" name="id" value={row.id} />
             <button
               type="submit"
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle"
             >
               {row.is_active ? labels.deactivate : labels.activate}
             </button>
@@ -156,17 +176,6 @@ export function DestinoListClient({
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteId(null)}
       />
-
-      {/* ── Hidden form for delete action ───── */}
-      <form
-        ref={deleteFormRef}
-        action={async (formData: FormData) => {
-          await deleteAction(null, formData);
-        }}
-        className="hidden"
-      >
-        <input type="hidden" name="id" value={deleteId ?? ""} readOnly />
-      </form>
     </>
   );
 }

@@ -176,6 +176,7 @@ export const createPaquete = withAdminAction<ActionResult>(
     );
 
     if (pdError) {
+      await adminClient.from("travel_packages").delete().eq("id", pkg.id);
       return { success: false, error: mapSupabaseError(pdError, locale) };
     }
 
@@ -308,7 +309,7 @@ export const updatePaquete = withAdminAction<ActionResult>(
     }
 
     const [{ data: currentPkg }, { data: oldImageRows }] = await Promise.all([
-      adminClient.from("travel_packages").select("published_at").eq("id", id).maybeSingle(),
+      adminClient.from("travel_packages").select("slug, published_at").eq("id", id).maybeSingle(),
       adminClient.from("package_images").select("url").eq("package_id", id),
     ]);
 
@@ -349,7 +350,14 @@ export const updatePaquete = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(updateError, locale) };
     }
 
-    await adminClient.from("package_destinations").delete().eq("package_id", id);
+    const { error: delPdError } = await adminClient
+      .from("package_destinations")
+      .delete()
+      .eq("package_id", id);
+
+    if (delPdError) {
+      return { success: false, error: mapSupabaseError(delPdError, locale) };
+    }
 
     const { error: pdError } = await adminClient.from("package_destinations").insert(
       input.destination_ids.map((destId, i) => ({
@@ -363,7 +371,14 @@ export const updatePaquete = withAdminAction<ActionResult>(
       return { success: false, error: mapSupabaseError(pdError, locale) };
     }
 
-    await adminClient.from("package_images").delete().eq("package_id", id);
+    const { error: delPiError } = await adminClient
+      .from("package_images")
+      .delete()
+      .eq("package_id", id);
+
+    if (delPiError) {
+      return { success: false, error: mapSupabaseError(delPiError, locale) };
+    }
 
     const keptPaths = new Set<string>();
 
@@ -422,6 +437,9 @@ export const updatePaquete = withAdminAction<ActionResult>(
     }
 
     revalidatePaquetePaths(slug);
+    if (currentPkg?.slug && currentPkg.slug !== slug) {
+      revalidatePaquetePaths(currentPkg.slug);
+    }
     redirect(`/${locale}/admin/paquetes`);
   },
 );

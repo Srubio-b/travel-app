@@ -68,7 +68,7 @@ export default async function EditarReservaPage({ params }: Props) {
           <p className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">
             {booking.booking_code}
           </p>
-          <p className="mt-1 text-sm text-fg-muted">
+          <p className="mt-1 text-sm text-muted">
             {formatCOP(booking.amount_paid_cop)} / {formatCOP(booking.total_cop)} · Saldo:{" "}
             <strong className="text-fg">{formatCOP(paymentSummary.remainingCop)}</strong>
           </p>
@@ -78,7 +78,7 @@ export default async function EditarReservaPage({ params }: Props) {
           <Link
             href={`/${locale}/reservar/${booking.booking_code}`}
             target="_blank"
-            className="rounded-lg border border-border bg-bg px-3.5 py-2 text-xs font-medium text-fg transition-colors hover:bg-surface-muted"
+            className="rounded-lg border border-border bg-bg px-3.5 py-2 text-xs font-medium text-fg transition-colors hover:bg-surface-subtle"
           >
             {checkoutUrl}
           </Link>

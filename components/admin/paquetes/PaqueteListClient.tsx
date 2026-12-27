@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useTransition } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { AdminTable } from "@/components/admin/ui/AdminTable";
@@ -75,7 +75,8 @@ export function PaqueteListClient({
   const router = useRouter();
   const pathname = usePathname();
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const deleteFormRef = useRef<HTMLFormElement>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [, startDeleteTransition] = useTransition();
 
   const handleSearch = (value: string) => {
     const params = new URLSearchParams();
@@ -93,10 +94,20 @@ export function PaqueteListClient({
   };
 
   const handleConfirmDelete = () => {
-    if (deleteFormRef.current) {
-      deleteFormRef.current.requestSubmit();
-    }
+    if (!deleteId) return;
+    const targetId = deleteId;
     setDeleteId(null);
+    setActionError(null);
+    const fd = new FormData();
+    fd.set("id", targetId);
+    startDeleteTransition(async () => {
+      const res = await deleteAction(null, fd);
+      if (res && !res.success) {
+        setActionError(res.error ?? "No se pudo completar la operación.");
+      } else {
+        router.refresh();
+      }
+    });
   };
 
   return (
@@ -112,6 +123,15 @@ export function PaqueteListClient({
         </Link>
       </div>
 
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm text-destructive"
+        >
+          {actionError}
+        </div>
+      )}
+
       {/* ── Table ───────────────────────────── */}
       <AdminTable
         data={data}
@@ -126,7 +146,7 @@ export function PaqueteListClient({
                   {labels.badgeNational}
                 </span>
               ) : (
-                <span className="inline-block rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                <span className="inline-block rounded-full border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                   {labels.badgeInternational}
                 </span>
               ),
@@ -170,7 +190,7 @@ export function PaqueteListClient({
             <input type="hidden" name="id" value={row.id} />
             <button
               type="submit"
-              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
+              className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-subtle"
             >
               {row.published_at ? labels.unpublish : labels.publish}
             </button>
@@ -195,17 +215,6 @@ export function PaqueteListClient({
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteId(null)}
       />
-
-      {/* ── Hidden form for delete action ───── */}
-      <form
-        ref={deleteFormRef}
-        action={async (formData: FormData) => {
-          await deleteAction(null, formData);
-        }}
-        className="hidden"
-      >
-        <input type="hidden" name="id" value={deleteId ?? ""} readOnly />
-      </form>
     </>
   );
 }
