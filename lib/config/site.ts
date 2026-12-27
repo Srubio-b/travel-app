@@ -6,7 +6,7 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://laviajesyav
 
 export const AGENCY_NAME = "L&A Viajes y Aventuras";
 export const AGENCY_PHONE_DISPLAY = "+57 318 370 0886";
-export const AGENCY_RNT = process.env.NEXT_PUBLIC_AGENCY_RNT ?? "RNT en actualización";
+export const AGENCY_RNT = process.env.NEXT_PUBLIC_AGENCY_RNT ?? "RNT 156009";
 export const AGENCY_EMAIL = process.env.NEXT_PUBLIC_AGENCY_EMAIL ?? "laviajesyaventuras@gmail.com";
 export const GOOGLE_REVIEWS_URL =
   process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL ??

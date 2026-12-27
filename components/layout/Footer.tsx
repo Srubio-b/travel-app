@@ -160,7 +160,7 @@ export async function Footer() {
             <p>
               &copy; {new Date().getFullYear()} {AGENCY_NAME}. {tFooter("rights")}
             </p>
-            <p>Colombia · {AGENCY_RNT}</p>
+            <p>Bello, Antioquia, Colombia · {AGENCY_RNT}</p>
           </div>
           <p className="max-w-4xl leading-relaxed opacity-85">{tFooter("escnnaNotice")}</p>
         </div>
