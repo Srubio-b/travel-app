@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import type { AuthResult } from "@/lib/auth/errors";
-import { mapAuthError } from "@/lib/auth/errors";
+import { isSafeInternalRedirect, mapAuthError } from "@/lib/auth/errors";
 import { mapSupabaseError } from "@/lib/supabase/errors";
-import { validateImageMagicBytes } from "@/lib/supabase/storage";
+import { validateImageMagicBytes, type SupportedImageFormat } from "@/lib/supabase/storage";
 import { logQueryError } from "@/lib/logger";
 import { SITE_URL } from "@/lib/config/site";
 import {
@@ -23,15 +23,25 @@ import type { Database } from "@/lib/supabase/database.types";
  * Helpers
  * ────────────────────────────────────────────── */
 
-async function getLocale(): Promise<string> {
+const IMAGE_CONTENT_TYPES: Record<SupportedImageFormat, string> = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+
+async function resolveLocale(formData?: FormData): Promise<"es" | "en"> {
+  const fromForm = formData?.get("locale");
+  if (fromForm === "es" || fromForm === "en") {
+    return fromForm;
+  }
   const cookieStore = await cookies();
-  return cookieStore.get("NEXT_LOCALE")?.value ?? "es";
+  const fromCookie = cookieStore.get("NEXT_LOCALE")?.value;
+  return fromCookie === "en" ? "en" : "es";
 }
 
-function isSafeInternalRedirect(target: string | null): target is string {
-  return Boolean(
-    target && target.startsWith("/") && !target.startsWith("//") && !target.includes("\\"),
-  );
+function tMsg(locale: string, es: string, en: string): string {
+  return locale === "en" ? en : es;
 }
 
 /* ──────────────────────────────────────────────
@@ -39,6 +49,7 @@ function isSafeInternalRedirect(target: string | null): target is string {
  * ────────────────────────────────────────────── */
 
 export async function login(_prev: AuthResult | null, formData: FormData): Promise<AuthResult> {
+  const locale = await resolveLocale(formData);
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -48,7 +59,10 @@ export async function login(_prev: AuthResult | null, formData: FormData): Promi
     const issue = parsed.error.issues[0];
     return {
       success: false,
-      error: issue?.message ?? "Email y contraseña son requeridos.",
+      error:
+        locale === "en"
+          ? "Please enter a valid email and password."
+          : (issue?.message ?? "Correo y contraseña son requeridos."),
       field: issue?.path[0]?.toString(),
     };
   }
@@ -62,7 +76,7 @@ export async function login(_prev: AuthResult | null, formData: FormData): Promi
   if (error) {
     return {
       success: false,
-      error: mapAuthError(error),
+      error: mapAuthError(error, locale),
       field: error.message.toLowerCase().includes("email") ? "email" : "password",
     };
   }
@@ -74,7 +88,6 @@ export async function login(_prev: AuthResult | null, formData: FormData): Promi
     redirect(redirectTo);
   }
 
-  const locale = await getLocale();
   redirect(`/${locale}`);
 }
 
@@ -83,6 +96,7 @@ export async function login(_prev: AuthResult | null, formData: FormData): Promi
  * ────────────────────────────────────────────── */
 
 export async function register(_prev: AuthResult | null, formData: FormData): Promise<AuthResult> {
+  const locale = await resolveLocale(formData);
   const parsed = registerSchema.safeParse({
     full_name: formData.get("full_name"),
     email: formData.get("email"),
@@ -93,10 +107,19 @@ export async function register(_prev: AuthResult | null, formData: FormData): Pr
     const issue = parsed.error.issues[0];
     return {
       success: false,
-      error: issue?.message ?? "Datos de registro inválidos.",
+      error:
+        locale === "en"
+          ? "Please check your registration details."
+          : (issue?.message ?? "Datos de registro inválidos."),
       field: issue?.path[0]?.toString(),
     };
   }
+
+  const redirectTo = formData.get("redirect") as string | null;
+  const baseUrl = SITE_URL.replace(/\/$/, "");
+  const confirmNext = isSafeInternalRedirect(redirectTo)
+    ? redirectTo
+    : `/${locale}/mi-cuenta/perfil`;
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -106,13 +129,14 @@ export async function register(_prev: AuthResult | null, formData: FormData): Pr
       data: {
         full_name: parsed.data.full_name,
       },
+      emailRedirectTo: `${baseUrl}/api/auth/callback?next=${encodeURIComponent(confirmNext)}`,
     },
   });
 
   if (error) {
     return {
       success: false,
-      error: mapAuthError(error),
+      error: mapAuthError(error, locale),
       field: error.message.toLowerCase().includes("email") ? "email" : "password",
     };
   }
@@ -122,12 +146,17 @@ export async function register(_prev: AuthResult | null, formData: FormData): Pr
   if (!data.session) {
     return {
       success: true,
-      data: { message: "Revisa tu correo electrónico para confirmar la cuenta." },
+      data: {
+        message: tMsg(
+          locale,
+          "Revisa tu correo electrónico para confirmar la cuenta.",
+          "Check your email to confirm your account.",
+        ),
+      },
     };
   }
 
-  const locale = await getLocale();
-  redirect(`/${locale}`);
+  redirect(isSafeInternalRedirect(redirectTo) ? redirectTo : `/${locale}`);
 }
 
 /* ──────────────────────────────────────────────
@@ -138,6 +167,7 @@ export async function requestPasswordReset(
   _prev: AuthResult | null,
   formData: FormData,
 ): Promise<AuthResult> {
+  const locale = await resolveLocale(formData);
   const parsed = forgotPasswordSchema.safeParse({
     email: formData.get("email"),
   });
@@ -145,16 +175,19 @@ export async function requestPasswordReset(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Email inválido.",
+      error:
+        locale === "en"
+          ? "Please enter a valid email address."
+          : (parsed.error.issues[0]?.message ?? "Correo inválido."),
       field: "email",
     };
   }
 
   const supabase = await createClient();
-  const locale = await getLocale();
+  const baseUrl = SITE_URL.replace(/\/$/, "");
 
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${SITE_URL}/${locale}/auth/reset-password`,
+    redirectTo: `${baseUrl}/api/auth/callback?next=${encodeURIComponent(`/${locale}/auth/reset-password`)}`,
   });
 
   if (error) {
@@ -165,7 +198,11 @@ export async function requestPasswordReset(
   return {
     success: true,
     data: {
-      message: "Si el correo está registrado, recibirás un enlace de recuperación.",
+      message: tMsg(
+        locale,
+        "Si el correo está registrado, recibirás un enlace de recuperación.",
+        "If an account exists for that email, you will receive a password reset link shortly.",
+      ),
     },
   };
 }
@@ -174,6 +211,7 @@ export async function resetPassword(
   _prev: AuthResult | null,
   formData: FormData,
 ): Promise<AuthResult> {
+  const locale = await resolveLocale(formData);
   const parsed = resetPasswordSchema.safeParse({
     password: formData.get("password"),
     confirm_password: formData.get("confirm_password"),
@@ -183,7 +221,12 @@ export async function resetPassword(
     const issue = parsed.error.issues[0];
     return {
       success: false,
-      error: issue?.message ?? "Contraseña inválida.",
+      error:
+        locale === "en"
+          ? issue?.path[0] === "confirm_password"
+            ? "Passwords do not match."
+            : "Password must be at least 6 characters."
+          : (issue?.message ?? "Contraseña inválida."),
       field: issue?.path[0]?.toString(),
     };
   }
@@ -196,7 +239,11 @@ export async function resetPassword(
   if (!user) {
     return {
       success: false,
-      error: "El enlace de recuperación expiró o no es válido. Solicita uno nuevo.",
+      error: tMsg(
+        locale,
+        "El enlace de recuperación expiró o no es válido. Solicita uno nuevo.",
+        "The recovery link has expired or is invalid. Please request a new one.",
+      ),
     };
   }
 
@@ -207,7 +254,7 @@ export async function resetPassword(
   if (error) {
     return {
       success: false,
-      error: mapAuthError(error),
+      error: mapAuthError(error, locale),
     };
   }
 
@@ -224,12 +271,12 @@ export async function logout(): Promise<AuthResult> {
   const { error } = await supabase.auth.signOut();
 
   if (error) {
-    return { success: false, error: mapAuthError(error) };
+    logQueryError("logout", error);
   }
 
   revalidatePath("/", "layout");
 
-  const locale = await getLocale();
+  const locale = await resolveLocale();
   redirect(`/${locale}`);
 }
 
@@ -242,14 +289,17 @@ export async function updateProfile(
   formData: FormData,
 ): Promise<AuthResult> {
   const supabase = await createClient();
-  const locale = await getLocale();
+  const locale = await resolveLocale(formData);
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { success: false, error: "Debes iniciar sesión." };
+    return {
+      success: false,
+      error: tMsg(locale, "Debes iniciar sesión.", "You must be signed in."),
+    };
   }
 
   const parsed = profileUpdateSchema.safeParse({
@@ -261,7 +311,12 @@ export async function updateProfile(
     const issue = parsed.error.issues[0];
     return {
       success: false,
-      error: issue?.message ?? "Datos inválidos.",
+      error:
+        locale === "en"
+          ? issue?.path[0] === "phone"
+            ? "Invalid phone format."
+            : "Please check your profile details."
+          : (issue?.message ?? "Datos inválidos."),
       field: issue?.path[0]?.toString(),
     };
   }
@@ -291,30 +346,47 @@ export async function uploadAvatar(
   formData: FormData,
 ): Promise<AuthResult> {
   const supabase = await createClient();
-  const locale = await getLocale();
+  const locale = await resolveLocale(formData);
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { success: false, error: "Debes iniciar sesión." };
+    return {
+      success: false,
+      error: tMsg(locale, "Debes iniciar sesión.", "You must be signed in."),
+    };
   }
 
   const file = formData.get("avatar") as File | null;
   if (!file || file.size === 0) {
-    return { success: false, error: "Selecciona una imagen." };
+    return {
+      success: false,
+      error: tMsg(locale, "Selecciona una imagen.", "Please select an image."),
+    };
   }
 
   if (file.size > 2 * 1024 * 1024) {
-    return { success: false, error: "La imagen es muy grande. Máximo 2 MB." };
+    return {
+      success: false,
+      error: tMsg(
+        locale,
+        "La imagen es muy grande. Máximo 2 MB.",
+        "Image is too large. Maximum 2 MB.",
+      ),
+    };
   }
 
   const detectedExt = await validateImageMagicBytes(file);
   if (!detectedExt) {
     return {
       success: false,
-      error: "Formato no soportado. Usa PNG, JPEG, WebP o GIF.",
+      error: tMsg(
+        locale,
+        "Formato no soportado. Usa PNG, JPEG, WebP o GIF.",
+        "Unsupported format. Use PNG, JPEG, WebP or GIF.",
+      ),
     };
   }
 
@@ -324,19 +396,12 @@ export async function uploadAvatar(
     .eq("id", user.id)
     .maybeSingle();
 
-  if (currentProfile?.avatar_url) {
-    const parts = currentProfile.avatar_url.split("/avatars/");
-    if (parts.length > 1) {
-      const oldPath = parts[1];
-      await supabase.storage.from("avatars").remove([oldPath]);
-    }
-  }
-
   const fileName = `${user.id}/${crypto.randomUUID()}.${detectedExt}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from("avatars")
-    .upload(fileName, file, { upsert: true });
+  const { error: uploadError } = await supabase.storage.from("avatars").upload(fileName, file, {
+    contentType: IMAGE_CONTENT_TYPES[detectedExt],
+    upsert: true,
+  });
 
   if (uploadError) {
     return { success: false, error: mapSupabaseError(uploadError, locale) };
@@ -348,13 +413,28 @@ export async function uploadAvatar(
 
   const { error: updateError } = await supabase
     .from("profiles")
-    .update({ avatar_url: publicUrl })
+    .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
     .eq("id", user.id);
 
   if (updateError) {
+    await supabase.storage.from("avatars").remove([fileName]);
     return { success: false, error: mapSupabaseError(updateError, locale) };
   }
 
+  if (currentProfile?.avatar_url) {
+    const marker = `/avatars/${user.id}/`;
+    const markerIdx = currentProfile.avatar_url.indexOf(marker);
+    if (markerIdx !== -1) {
+      const oldPath = currentProfile.avatar_url.slice(markerIdx + "/avatars/".length).split("?")[0];
+      if (oldPath && oldPath !== fileName) {
+        const { error: removeError } = await supabase.storage.from("avatars").remove([oldPath]);
+        if (removeError) {
+          logQueryError("uploadAvatar:removeOld", removeError);
+        }
+      }
+    }
+  }
+
   revalidatePath("/", "layout");
-  return { success: true };
+  return { success: true, data: { message: publicUrl } };
 }

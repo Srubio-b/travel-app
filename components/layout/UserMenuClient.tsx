@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { logout } from "@/app/actions/auth";
 
 type UserMenuClientProps = {
@@ -11,6 +12,8 @@ type UserMenuClientProps = {
   role: string | null;
   avatarUrl: string | null;
   inverted?: boolean;
+  align?: "left" | "right";
+  onSignedOut?: () => void;
 };
 
 export function UserMenuClient({
@@ -18,10 +21,13 @@ export function UserMenuClient({
   role,
   avatarUrl,
   inverted = false,
+  align = "right",
+  onSignedOut,
 }: UserMenuClientProps) {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPending, startTransition] = useTransition();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLAnchorElement | HTMLButtonElement | null)[]>([]);
@@ -153,7 +159,7 @@ export function UserMenuClient({
             alt=""
             width={24}
             height={24}
-            className="rounded-full object-cover"
+            className="h-6 w-6 rounded-full object-cover"
           />
         ) : (
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
@@ -178,7 +184,7 @@ export function UserMenuClient({
           role="menu"
           aria-orientation="vertical"
           onKeyDown={handleMenuKeyDown}
-          className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-border bg-surface p-1 text-fg shadow-lg"
+          className={`absolute ${align === "left" ? "left-0" : "right-0"} z-50 mt-2 w-56 rounded-xl border border-border bg-surface p-1 text-fg shadow-lg`}
         >
           <div className="px-3 py-2 text-xs font-medium text-muted-foreground">{displayName}</div>
 
@@ -206,22 +212,26 @@ export function UserMenuClient({
             }
 
             return (
-              <form
+              <button
                 key={item.key}
-                action={async () => {
-                  await logout();
+                ref={refCallback as React.Ref<HTMLButtonElement>}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                disabled={isPending}
+                onClick={() => {
+                  setOpen(false);
+                  onSignedOut?.();
+                  startTransition(async () => {
+                    const supabase = createClient();
+                    await supabase.auth.signOut();
+                    await logout();
+                  });
                 }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-primary-subtle hover:text-primary disabled:opacity-50"
               >
-                <button
-                  ref={refCallback as React.Ref<HTMLButtonElement>}
-                  type="submit"
-                  role="menuitem"
-                  tabIndex={-1}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-primary-subtle hover:text-primary"
-                >
-                  {item.label}
-                </button>
-              </form>
+                {item.label}
+              </button>
             );
           })}
         </div>

@@ -173,7 +173,9 @@ export default async function PerfilPage({ params }: { params: Promise<{ locale:
 
         {/* Edit form */}
         <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8 lg:col-span-7">
-          <h2 className="mb-6 font-display text-xl font-semibold text-fg">{t("save")}</h2>
+          <h2 className="mb-6 font-display text-xl font-semibold text-fg">
+            {t("editSectionTitle")}
+          </h2>
           <ProfileForm
             defaultName={profile?.full_name ?? ""}
             defaultPhone={profile?.phone ?? ""}

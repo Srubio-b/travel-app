@@ -3,7 +3,7 @@
 import { Suspense, useActionState, useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { login } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
 import { Logo } from "@/components/shared/Logo";
@@ -18,8 +18,10 @@ const initialState = { success: false, error: "" } as AuthResult;
 function LoginForm() {
   const t = useTranslations("auth.login");
   const tAuth = useTranslations("auth");
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirect") || "";
+  const callbackErrorParam = searchParams.get("error");
 
   const [state, action, pending] = useActionState(login, initialState);
   const [showPassword, setShowPassword] = useState(false);
@@ -57,6 +59,7 @@ function LoginForm() {
 
       <form action={action} className="space-y-5">
         <input type="hidden" name="redirect" value={redirectParam} />
+        <input type="hidden" name="locale" value={locale} />
 
         <div>
           <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-fg">
@@ -103,6 +106,15 @@ function LoginForm() {
             </button>
           </div>
         </div>
+
+        {callbackErrorParam && !(state?.success === false && state.error) && (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+          >
+            {t("callbackError")}
+          </div>
+        )}
 
         {state?.success === false && state.error && (
           <div

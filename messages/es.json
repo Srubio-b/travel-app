@@ -267,7 +267,8 @@
       "forgotLink": "¿Olvidaste tu contraseña?",
       "submit": "Iniciar sesión",
       "noAccount": "¿No tienes cuenta?",
-      "registerLink": "Regístrate"
+      "registerLink": "Regístrate",
+      "callbackError": "El enlace de confirmación expiró o no es válido. Inicia sesión o solicita uno nuevo."
     },
     "forgotPassword": {
       "title": "Recuperar contraseña",
@@ -275,7 +276,8 @@
       "emailLabel": "Correo electrónico",
       "submit": "Enviar enlace de recuperación",
       "sentMessage": "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña en unos minutos.",
-      "backToLogin": "Volver a iniciar sesión"
+      "backToLogin": "Volver a iniciar sesión",
+      "linkExpiredError": "El enlace de recuperación expiró o ya fue utilizado. Solicita uno nuevo a continuación."
     },
     "resetPassword": {
       "title": "Nueva contraseña",
@@ -284,7 +286,10 @@
       "confirmLabel": "Confirmar contraseña",
       "submit": "Guardar nueva contraseña",
       "successMessage": "Tu contraseña ha sido actualizada correctamente.",
-      "goToLogin": "Ir a mi cuenta"
+      "goToLogin": "Ir a mi cuenta",
+      "passwordError": "La contraseña debe tener al menos 6 caracteres.",
+      "mismatchError": "Las contraseñas no coinciden.",
+      "requestNewLink": "Solicitar un nuevo enlace de recuperación"
     },
     "register": {
       "title": "Crear cuenta",
@@ -307,7 +312,9 @@
     "avatarAlt": "Foto de perfil",
     "save": "Guardar cambios",
     "saved": "Perfil actualizado",
+    "editSectionTitle": "Editar información",
     "avatarChange": "Actualizar foto",
+    "avatarSaved": "Foto de perfil actualizada",
     "avatarRemove": "Eliminar foto",
     "phoneError": "Formato de teléfono inválido.",
     "avatarTypeError": "Formato no soportado. Usa PNG, JPEG, WebP o GIF.",

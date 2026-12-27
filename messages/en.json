@@ -267,7 +267,8 @@
       "forgotLink": "Forgot password?",
       "submit": "Sign in",
       "noAccount": "Don't have an account?",
-      "registerLink": "Register"
+      "registerLink": "Register",
+      "callbackError": "The confirmation link expired or is invalid. Please sign in or request a new one."
     },
     "forgotPassword": {
       "title": "Reset password",
@@ -275,7 +276,8 @@
       "emailLabel": "Email",
       "submit": "Send recovery link",
       "sentMessage": "If an account exists for that email, you will receive a password reset link shortly.",
-      "backToLogin": "Back to sign in"
+      "backToLogin": "Back to sign in",
+      "linkExpiredError": "Your recovery link has expired or was already used. Request a new one below."
     },
     "resetPassword": {
       "title": "Create new password",
@@ -284,7 +286,10 @@
       "confirmLabel": "Confirm password",
       "submit": "Update password",
       "successMessage": "Your password has been updated successfully.",
-      "goToLogin": "Go to my account"
+      "goToLogin": "Go to my account",
+      "passwordError": "Password must be at least 6 characters.",
+      "mismatchError": "Passwords do not match.",
+      "requestNewLink": "Request a new recovery link"
     },
     "register": {
       "title": "Create account",
@@ -307,7 +312,9 @@
     "avatarAlt": "Profile picture",
     "save": "Save changes",
     "saved": "Profile updated",
+    "editSectionTitle": "Edit profile",
     "avatarChange": "Update photo",
+    "avatarSaved": "Profile photo updated",
     "avatarRemove": "Remove photo",
     "phoneError": "Invalid phone format.",
     "avatarTypeError": "Unsupported format. Use PNG, JPEG, WebP or GIF.",

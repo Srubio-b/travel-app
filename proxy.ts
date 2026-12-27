@@ -2,6 +2,7 @@ import createI18nMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/lib/i18n/routing";
+import { isSafeInternalRedirect } from "@/lib/auth/errors";
 import type { Database } from "@/lib/supabase/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -76,11 +77,13 @@ export async function proxy(request: NextRequest) {
     return redirectResponse;
   };
 
+  const requestedPath = `${path}${request.nextUrl.search}`;
+
   // Protected: /[locale]/admin/* → must be authenticated and have admin role
   if (path === `/${locale}/admin` || path.startsWith(`/${locale}/admin/`)) {
     if (!user) {
       const loginUrl = new URL(`/${locale}/auth/login`, request.url);
-      loginUrl.searchParams.set("redirect", path);
+      loginUrl.searchParams.set("redirect", requestedPath);
       return redirectWithCookies(loginUrl);
     }
 
@@ -94,7 +97,7 @@ export async function proxy(request: NextRequest) {
   if (path === `/${locale}/mi-cuenta` || path.startsWith(`/${locale}/mi-cuenta/`)) {
     if (!user) {
       const loginUrl = new URL(`/${locale}/auth/login`, request.url);
-      loginUrl.searchParams.set("redirect", path);
+      loginUrl.searchParams.set("redirect", requestedPath);
       return redirectWithCookies(loginUrl);
     }
   }
@@ -107,7 +110,9 @@ export async function proxy(request: NextRequest) {
     path.startsWith(`/${locale}/auth/register/`)
   ) {
     if (user) {
-      return redirectWithCookies(new URL(`/${locale}`, request.url));
+      const redirectParam = request.nextUrl.searchParams.get("redirect");
+      const target = isSafeInternalRedirect(redirectParam) ? redirectParam : `/${locale}`;
+      return redirectWithCookies(new URL(target, request.url));
     }
   }
 

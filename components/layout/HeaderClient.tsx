@@ -171,7 +171,7 @@ export function HeaderClient({ labels, whatsappHref }: HeaderClientProps) {
             whatsappCta: labels.whatsappCta,
           }}
           whatsappHref={whatsappHref}
-          userMenu={<UserMenu />}
+          userMenu={<UserMenu align="left" />}
           inverted={isOverHero}
         />
       </div>

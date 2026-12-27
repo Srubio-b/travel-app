@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { usePathname } from "@/lib/i18n/navigation";
 import { UserMenuClient } from "./UserMenuClient";
 
 type UserMenuState = {
@@ -14,7 +15,14 @@ type UserMenuState = {
  * Client-side user session menu so Header does not call `cookies()`,
  * keeping all public catalog pages statically cacheable via ISR.
  */
-export function UserMenu({ inverted = false }: { inverted?: boolean }) {
+export function UserMenu({
+  inverted = false,
+  align = "right",
+}: {
+  inverted?: boolean;
+  align?: "left" | "right";
+}) {
+  const pathname = usePathname();
   const [state, setState] = useState<UserMenuState>({
     fullName: null,
     role: null,
@@ -61,6 +69,11 @@ export function UserMenu({ inverted = false }: { inverted?: boolean }) {
 
     loadUser();
 
+    const onProfileUpdated = () => {
+      loadUser();
+    };
+    window.addEventListener("la-auth-profile-updated", onProfileUpdated);
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
@@ -69,9 +82,10 @@ export function UserMenu({ inverted = false }: { inverted?: boolean }) {
 
     return () => {
       cancelled = true;
+      window.removeEventListener("la-auth-profile-updated", onProfileUpdated);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [pathname]);
 
   return (
     <UserMenuClient
@@ -79,6 +93,8 @@ export function UserMenu({ inverted = false }: { inverted?: boolean }) {
       role={state.role}
       avatarUrl={state.avatarUrl}
       inverted={inverted}
+      align={align}
+      onSignedOut={() => setState({ fullName: null, role: null, avatarUrl: null })}
     />
   );
 }

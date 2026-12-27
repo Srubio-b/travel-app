@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { Suspense, useActionState } from "react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { requestPasswordReset } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
 import { Logo } from "@/components/shared/Logo";
@@ -14,10 +15,108 @@ import { FALLBACK_IMAGES } from "@/lib/config/images";
 
 const initialState = { success: false, error: "" } as AuthResult;
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordForm() {
   const t = useTranslations("auth.forgotPassword");
-  const tAuth = useTranslations("auth");
+  const locale = useLocale();
+  const searchParams = useSearchParams();
+  const errorParam = searchParams.get("error");
   const [state, action, pending] = useActionState(requestPasswordReset, initialState);
+
+  return (
+    <div className="w-full max-w-md space-y-8">
+      <div className="flex items-center justify-between lg:hidden">
+        <Logo />
+        <Link
+          href="/auth/login"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-primary"
+        >
+          <IconArrowLeft className="h-3.5 w-3.5" />
+          <span>{t("backToLogin")}</span>
+        </Link>
+      </div>
+
+      <div className="hidden lg:block">
+        <Link
+          href="/auth/login"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-primary"
+        >
+          <IconArrowLeft className="h-3.5 w-3.5" />
+          <span>{t("backToLogin")}</span>
+        </Link>
+      </div>
+
+      <div>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-fg">{t("title")}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{t("subtitle")}</p>
+      </div>
+
+      {state?.success ? (
+        <div className="space-y-6">
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-2xl border border-success/30 bg-success-subtle p-5 text-success"
+          >
+            <IconCheck className="mt-0.5 h-5 w-5 shrink-0" />
+            <p className="text-sm font-medium leading-relaxed">{t("sentMessage")}</p>
+          </div>
+          <Link
+            href="/auth/login"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-deep"
+          >
+            {t("backToLogin")}
+          </Link>
+        </div>
+      ) : (
+        <form action={action} className="space-y-5">
+          <input type="hidden" name="locale" value={locale} />
+
+          {errorParam === "link_expired" && !(state?.success === false && state.error) && (
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+            >
+              {t("linkExpiredError")}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-fg">
+              {t("emailLabel")}
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
+            />
+          </div>
+
+          {state?.success === false && state.error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+            >
+              {state.error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={pending}
+            className="w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-deep disabled:opacity-50"
+          >
+            {pending ? `${t("submit")}…` : t("submit")}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  const tAuth = useTranslations("auth");
 
   return (
     <PageTransition transitionKey="auth-forgot">
@@ -53,85 +152,14 @@ export default function ForgotPasswordPage() {
         </PageEntrance>
 
         <PageEntrance className="flex items-center justify-center px-6 py-12 sm:px-10">
-          <div data-enter="item" className="w-full max-w-md space-y-8">
-            <div className="flex items-center justify-between lg:hidden">
-              <Logo />
-              <Link
-                href="/auth/login"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-primary"
-              >
-                <IconArrowLeft className="h-3.5 w-3.5" />
-                <span>{t("backToLogin")}</span>
-              </Link>
-            </div>
-
-            <div className="hidden lg:block">
-              <Link
-                href="/auth/login"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition-colors hover:text-primary"
-              >
-                <IconArrowLeft className="h-3.5 w-3.5" />
-                <span>{t("backToLogin")}</span>
-              </Link>
-            </div>
-
-            <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight text-fg">
-                {t("title")}
-              </h1>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{t("subtitle")}</p>
-            </div>
-
-            {state?.success ? (
-              <div className="space-y-6">
-                <div
-                  role="status"
-                  className="flex items-start gap-3 rounded-2xl border border-success/30 bg-success-subtle p-5 text-success"
-                >
-                  <IconCheck className="mt-0.5 h-5 w-5 shrink-0" />
-                  <p className="text-sm font-medium leading-relaxed">{t("sentMessage")}</p>
-                </div>
-                <Link
-                  href="/auth/login"
-                  className="inline-flex w-full items-center justify-center rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-deep"
-                >
-                  {t("backToLogin")}
-                </Link>
-              </div>
-            ) : (
-              <form action={action} className="space-y-5">
-                <div>
-                  <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-fg">
-                    {t("emailLabel")}
-                  </label>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                {state?.success === false && state.error && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
-                  >
-                    {state.error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={pending}
-                  className="w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-deep disabled:opacity-50"
-                >
-                  {pending ? `${t("submit")}…` : t("submit")}
-                </button>
-              </form>
-            )}
+          <div data-enter="item" className="flex w-full justify-center">
+            <Suspense
+              fallback={
+                <div className="h-80 w-full max-w-md animate-pulse rounded-2xl bg-surface-subtle" />
+              }
+            >
+              <ForgotPasswordForm />
+            </Suspense>
           </div>
         </PageEntrance>
       </main>

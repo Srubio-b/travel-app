@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { updateProfile, uploadAvatar } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
 import { IconCheck } from "@/components/shared/Icons";
@@ -17,12 +18,30 @@ type Props = {
 
 export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
   const t = useTranslations("profile");
+  const locale = useLocale();
+  const router = useRouter();
   const [state, action, pending] = useActionState(updateProfile, initialState);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(avatarUrl);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const blobUrlRef = useRef<string | null>(null);
 
   const [fileError, setFileError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (state?.success) {
+      router.refresh();
+      window.dispatchEvent(new Event("la-auth-profile-updated"));
+    }
+  }, [state, router]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -38,17 +57,38 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
       return;
     }
 
+    if (blobUrlRef.current) {
+      URL.revokeObjectURL(blobUrlRef.current);
+    }
+    const nextBlobUrl = URL.createObjectURL(file);
+    blobUrlRef.current = nextBlobUrl;
+
     setFileError(null);
     setAvatarFile(file);
-    setAvatarPreview(URL.createObjectURL(file));
+    setAvatarPreview(nextBlobUrl);
   }
 
   const [avatarState, avatarAction, avatarPending] = useActionState(
     async (_prev: AuthResult | null, formData: FormData) => {
-      if (!avatarFile) return { success: true } as AuthResult;
-      formData.append("avatar", avatarFile);
-      setAvatarFile(null);
-      return uploadAvatar(_prev, formData);
+      if (!avatarFile) return { success: false, error: "" } as AuthResult;
+      formData.set("avatar", avatarFile);
+      const result = await uploadAvatar(_prev, formData);
+      if (result.success) {
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+          blobUrlRef.current = null;
+        }
+        setAvatarFile(null);
+        if (fileRef.current) {
+          fileRef.current.value = "";
+        }
+        if (result.data?.message) {
+          setAvatarPreview(result.data.message);
+        }
+        router.refresh();
+        window.dispatchEvent(new Event("la-auth-profile-updated"));
+      }
+      return result;
     },
     initialState,
   );
@@ -57,6 +97,7 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
     <div className="space-y-8">
       {/* Avatar upload */}
       <form action={avatarAction} className="space-y-4 border-b border-border pb-6">
+        <input type="hidden" name="locale" value={locale} />
         <label className="block text-sm font-semibold text-fg">{t("avatarLabel")}</label>
 
         <div className="flex flex-wrap items-center gap-4">
@@ -102,10 +143,21 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
             {avatarState.error}
           </p>
         )}
+
+        {avatarState?.success && !avatarFile && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-success/30 bg-success-subtle px-4 py-3 text-sm font-medium text-success"
+          >
+            <IconCheck className="h-4 w-4 shrink-0" />
+            <span>{t("avatarSaved")}</span>
+          </div>
+        )}
       </form>
 
       {/* Profile fields */}
       <form action={action} className="space-y-5">
+        <input type="hidden" name="locale" value={locale} />
         <div>
           <label htmlFor="full_name" className="mb-1.5 block text-sm font-semibold text-fg">
             {t("fullNameLabel")}
