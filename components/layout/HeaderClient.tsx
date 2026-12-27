@@ -15,6 +15,7 @@ type HeaderClientProps = {
     packages: string;
     destinations: string;
     guides: string;
+    about: string;
     contact: string;
     toggleMenu: string;
     whatsappCta: string;
@@ -37,7 +38,8 @@ export function HeaderClient({ labels, whatsappHref }: HeaderClientProps) {
     pathname === "/paquetes" ||
     pathname === "/destinos" ||
     pathname.startsWith("/destinos/") ||
-    pathname === "/guias";
+    pathname === "/guias" ||
+    pathname === "/nosotros";
 
   useEffect(() => {
     if (!hasDarkHero) return;
@@ -65,7 +67,9 @@ export function HeaderClient({ labels, whatsappHref }: HeaderClientProps) {
           ? 2
           : pathname === "/guias" || pathname.startsWith("/guias/")
             ? 3
-            : 0;
+            : pathname === "/nosotros"
+              ? 4
+              : 0;
 
   const navLinks = [
     { href: "/", label: labels.home, isActive: pathname === "/" },
@@ -83,6 +87,11 @@ export function HeaderClient({ labels, whatsappHref }: HeaderClientProps) {
       href: "/guias",
       label: labels.guides,
       isActive: pathname === "/guias" || pathname.startsWith("/guias/"),
+    },
+    {
+      href: "/nosotros",
+      label: labels.about,
+      isActive: pathname === "/nosotros",
     },
   ];
 

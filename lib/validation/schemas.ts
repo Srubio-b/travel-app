@@ -525,3 +525,14 @@ export const wompiCheckoutRequestSchema = z.object({
   kind: z.enum(["deposit", "balance", "full"]),
   locale: z.enum(["es", "en"]).default("es"),
 });
+
+export const contactInquirySchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  phone: z.string().trim().min(7).max(40),
+  email: z.string().trim().email().max(160).optional().or(z.literal("")),
+  preferredChannel: z.enum(["whatsapp", "phone", "email"]).default("whatsapp"),
+  interest: z.string().trim().max(160).optional().or(z.literal("")),
+  message: z.string().trim().min(8).max(1500),
+  locale: z.enum(["es", "en"]).default("es"),
+  website: z.string().max(0).optional().or(z.literal("")),
+});

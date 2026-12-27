@@ -14,6 +14,7 @@ export async function Header() {
         packages: tNav("packages"),
         destinations: tNav("destinations"),
         guides: tNav("guides"),
+        about: tNav("about"),
         contact: tNav("contact"),
         toggleMenu: tNav("toggleMenu"),
         whatsappCta: tCommon("whatsappCta"),

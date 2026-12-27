@@ -63,7 +63,9 @@ export function MobileMenu({
           ? 2
           : pathname === "/guias" || pathname.startsWith("/guias/")
             ? 3
-            : 0;
+            : pathname === "/nosotros"
+              ? 4
+              : 0;
 
   const close = useCallback(() => {
     setOpenForPath(null);

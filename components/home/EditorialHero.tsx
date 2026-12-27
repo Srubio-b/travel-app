@@ -12,7 +12,6 @@ import { TripSearchBar, type TripSearchBarLabels } from "@/components/home/TripS
 gsap.registerPlugin(useGSAP);
 
 type EditorialHeroProps = {
-  metaFacts?: string[];
   title: string;
   subtitle: string;
   destinations: { slug: string; name: string; country: string }[];
@@ -22,11 +21,10 @@ type EditorialHeroProps = {
 
 /**
  * Full-bleed 100svh travel hero backed by a high-resolution static editorial
- * photograph, single-sans display headline, real monospace agency metadata,
- * integrated trip finder, and quick-pick destination links.
+ * photograph, single-sans display headline, integrated trip finder, and
+ * quick-pick destination links.
  */
 export function EditorialHero({
-  metaFacts = [],
   title,
   subtitle,
   destinations,
@@ -94,17 +92,6 @@ export function EditorialHero({
 
       <div className="container-page relative z-10 pb-14 pt-32 sm:pb-20 sm:pt-40">
         <div className="max-w-4xl space-y-5">
-          {metaFacts.length > 0 ? (
-            <div
-              data-hero-enter
-              className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] tracking-tight text-white/75"
-            >
-              {metaFacts.map((fact) => (
-                <span key={fact}>{fact}</span>
-              ))}
-            </div>
-          ) : null}
-
           <h1
             data-hero-enter
             className="font-display text-[clamp(2.75rem,6.4vw,5.5rem)] font-bold leading-[1.02] tracking-[-0.03em] text-white text-balance"

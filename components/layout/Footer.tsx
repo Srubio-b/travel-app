@@ -121,6 +121,13 @@ export async function Footer() {
               >
                 {tNav("guides")}
               </Link>
+              <Link
+                href="/nosotros"
+                transitionTypes={["nav-forward"]}
+                className="text-muted transition-colors hover:text-primary"
+              >
+                {tNav("about")}
+              </Link>
             </nav>
           </div>
 
@@ -138,6 +145,13 @@ export async function Footer() {
               </Link>
               <Link href="/auth/login" className="text-muted transition-colors hover:text-primary">
                 {tNav("login")}
+              </Link>
+              <Link
+                href="/nosotros#contacto"
+                transitionTypes={["nav-forward"]}
+                className="text-muted transition-colors hover:text-primary"
+              >
+                {tFooter("contactLink")}
               </Link>
               <Link
                 href="/legal/privacidad"

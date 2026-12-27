@@ -54,6 +54,13 @@ function buildStaticEntries(): MetadataRoute.Sitemap {
       alternates: withAlternates("/guias").alternates,
     },
     {
+      url: `${BASE_URL}/${locale}/nosotros`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+      alternates: withAlternates("/nosotros").alternates,
+    },
+    {
       url: `${BASE_URL}/${locale}/legal/privacidad`,
       lastModified: new Date(),
       changeFrequency: "yearly",

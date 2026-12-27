@@ -29,4 +29,9 @@ export const EDITORIAL_PHOTOS = {
     author: null,
     source: "Unsplash",
   },
+  aboutHeader: {
+    url: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&q=85&auto=format&fit=crop",
+    author: "Benjamin Voros",
+    source: "Unsplash",
+  },
 } as const satisfies Record<string, EditorialPhotoSpec>;

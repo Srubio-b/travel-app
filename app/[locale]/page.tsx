@@ -20,7 +20,7 @@ import {
   type PackageCardData,
 } from "@/lib/supabase/queries";
 import { Link } from "@/lib/i18n/navigation";
-import { AGENCY_PHONE_DISPLAY, AGENCY_RNT, GOOGLE_REVIEWS_URL, SITE_URL } from "@/lib/config/site";
+import { GOOGLE_REVIEWS_URL, SITE_URL } from "@/lib/config/site";
 import { routing } from "@/lib/i18n/routing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
@@ -134,7 +134,6 @@ export default async function HomePage({ params }: HomePageProps) {
       <SchemaScript schema={faqSchema} />
       {/* ───── 1. Immersive Hero + Interactive Trip Finder ───── */}
       <EditorialHero
-        metaFacts={[AGENCY_RNT, "Bello, Antioquia", AGENCY_PHONE_DISPLAY]}
         title={t("heroTitle")}
         subtitle={t("heroSubtitle")}
         destinations={destinations.map((d) => ({
