@@ -75,7 +75,6 @@
   --color-ink: var(--ink);
   --font-sans: var(--font-sans), "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display), "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-serif), "Instrument Serif", Georgia, serif;
   --leading-display: 1.08;
   --leading-snug: 1.3;
   --leading-relaxed: 1.7;
@@ -138,14 +137,6 @@ body {
 
 .marquee-track:hover {
   animation-play-state: paused;
-}
-
-.tilt-card-sheen {
-  background: radial-gradient(
-    520px circle at var(--mx, 50%) var(--my, 50%),
-    rgb(255 255 255 / 0.14),
-    transparent 45%
-  );
 }
 
 @media (prefers-reduced-motion: reduce) {

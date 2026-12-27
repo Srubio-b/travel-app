@@ -100,7 +100,6 @@ export default async function PaquetesPage({ params, searchParams }: PaquetesPag
       <PageEntrance>
         <EditorialPageHeader
           standalone={false}
-          eyebrow="L&A Viajes · Colección"
           title={t("title")}
           subtitle={t("subtitle")}
           backgroundImageSrc={EDITORIAL_PHOTOS.packagesHeader.url}

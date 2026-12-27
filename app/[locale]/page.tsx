@@ -10,17 +10,8 @@ import { FaqAccordion } from "@/components/home/FaqAccordion";
 import { PackageCard } from "@/components/catalog/PackageCard";
 import { DestinationCardLink } from "@/components/destinations/DestinationCardLink";
 import { MagneticButton } from "@/components/shared/MagneticButton";
-import { RevealOnScroll } from "@/components/shared/RevealOnScroll";
-import { TiltCard } from "@/components/shared/TiltCard";
 import { SchemaScript } from "@/components/shared/SchemaScript";
-import {
-  IconArrowRight,
-  IconCheck,
-  IconCompass,
-  IconMessageCircle,
-  IconShieldCheck,
-  IconStar,
-} from "@/components/shared/Icons";
+import { IconCheck, IconStar } from "@/components/shared/Icons";
 import { createPublicClient } from "@/lib/supabase/public";
 import {
   listDestinations,
@@ -29,7 +20,7 @@ import {
   type PackageCardData,
 } from "@/lib/supabase/queries";
 import { Link } from "@/lib/i18n/navigation";
-import { GOOGLE_REVIEWS_URL, SITE_URL } from "@/lib/config/site";
+import { AGENCY_PHONE_DISPLAY, AGENCY_RNT, GOOGLE_REVIEWS_URL, SITE_URL } from "@/lib/config/site";
 import { routing } from "@/lib/i18n/routing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
@@ -91,25 +82,19 @@ export default async function HomePage({ params }: HomePageProps) {
     destinations.length > 0
       ? destinations.map((d) => ({ label: d.name, country: d.country }))
       : t("marqueeFallbackItems")
-          .split(" · ")
+          .split("|")
           .map((label) => ({ label }));
 
   const steps = [
     {
-      num: "01",
-      icon: IconCompass,
       title: t("step1Title"),
       body: t("step1Body"),
     },
     {
-      num: "02",
-      icon: IconMessageCircle,
       title: t("step2Title"),
       body: t("step2Body"),
     },
     {
-      num: "03",
-      icon: IconShieldCheck,
       title: t("step3Title"),
       body: t("step3Body"),
     },
@@ -149,11 +134,9 @@ export default async function HomePage({ params }: HomePageProps) {
       <SchemaScript schema={faqSchema} />
       {/* ───── 1. Immersive Hero + Interactive Trip Finder ───── */}
       <EditorialHero
-        eyebrow={t("heroEyebrow")}
+        metaFacts={[AGENCY_RNT, "Bello, Antioquia", AGENCY_PHONE_DISPLAY]}
         title={t("heroTitle")}
-        accentWord={t("heroAccentWord")}
         subtitle={t("heroSubtitle")}
-        scrollCueLabel={t("heroScrollCue")}
         destinations={destinations.map((d) => ({
           slug: d.slug,
           name: d.name,
@@ -174,13 +157,12 @@ export default async function HomePage({ params }: HomePageProps) {
       {/* ───── 1B. Editorial Marquee Ticker ───── */}
       <EditorialMarquee items={marqueeItems} />
 
-      {/* ───── 2. Sticky Stacking Retreats & Catalog Spotlight ───── */}
+      {/* ───── 2. Featured Packages Showcase ───── */}
       {packages.length > 0 && (
         <section id="retreats" className="container-page py-20 sm:py-28">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <p className="font-serif text-lg italic text-primary">{t("retreatsEyebrow")}</p>
-              <h2 className="mt-1 font-display text-3xl font-bold leading-tight tracking-tight text-fg sm:text-5xl">
+              <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-fg sm:text-5xl">
                 {t("featuredTitle")}
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">
@@ -190,10 +172,9 @@ export default async function HomePage({ params }: HomePageProps) {
             <Link
               href="/paquetes"
               transitionTypes={["nav-forward"]}
-              className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-primary-deep"
+              className="shrink-0 text-sm font-semibold text-primary underline-offset-4 transition-colors hover:text-primary-deep hover:underline"
             >
-              <span>{t("viewAllPackages")}</span>
-              <IconArrowRight className="h-4 w-4" />
+              {t("viewAllPackages")}
             </Link>
           </div>
 
@@ -210,7 +191,6 @@ export default async function HomePage({ params }: HomePageProps) {
               destinations: pkg.destinations,
             }))}
             labels={{
-              eyebrow: t("retreatsEyebrow"),
               featuredLabel: t("featuredLabel"),
               badgeNational: tCatalog("badgeNational"),
               badgeInternational: tCatalog("badgeInternational"),
@@ -221,7 +201,7 @@ export default async function HomePage({ params }: HomePageProps) {
           />
 
           {extraPackages.length > 0 && (
-            <RevealOnScroll
+            <div
               className={`mt-10 grid grid-cols-1 gap-7 ${
                 extraPackages.length <= 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"
               }`}
@@ -229,7 +209,7 @@ export default async function HomePage({ params }: HomePageProps) {
               {extraPackages.map((pkg) => (
                 <PackageCard key={pkg.id} pkg={pkg} />
               ))}
-            </RevealOnScroll>
+            </div>
           )}
         </section>
       )}
@@ -245,7 +225,6 @@ export default async function HomePage({ params }: HomePageProps) {
           imageUrl: d.imageUrl,
         }))}
         labels={{
-          eyebrow: t("globeEyebrow"),
           title: t("globeTitle"),
           subtitle: t("globeSubtitle"),
           dragHint: t("globeDragHint"),
@@ -270,17 +249,13 @@ export default async function HomePage({ params }: HomePageProps) {
               <Link
                 href="/destinos"
                 transitionTypes={["nav-forward"]}
-                className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-primary-deep"
+                className="shrink-0 text-sm font-semibold text-primary underline-offset-4 transition-colors hover:text-primary-deep hover:underline"
               >
-                <span>{t("viewAllDestinations")}</span>
-                <IconArrowRight className="h-4 w-4" />
+                {t("viewAllDestinations")}
               </Link>
             </div>
 
-            <RevealOnScroll
-              variant="clip"
-              className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-12"
-            >
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-12">
               {destinations.slice(0, 6).map((dest, index) => {
                 const isLead = index === 0;
                 const colSpan = isLead
@@ -304,56 +279,34 @@ export default async function HomePage({ params }: HomePageProps) {
                   </div>
                 );
               })}
-            </RevealOnScroll>
+            </div>
           </div>
         </section>
       )}
 
-      {/* ───── 4. How Planning Works (3 Steps) ───── */}
+      {/* ───── 4. How Planning Works ───── */}
       <section className="container-page py-20 sm:py-28">
-        <div className="mx-auto max-w-2xl text-center">
+        <div className="max-w-2xl">
           <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-fg sm:text-4xl">
             {t("howTitle")}
           </h2>
           <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">{t("howSubtitle")}</p>
         </div>
 
-        <RevealOnScroll className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-          {steps.map((step) => {
-            const StepIcon = step.icon;
-            return (
-              <TiltCard key={step.num} className="h-full rounded-2xl">
-                <div className="flex h-full flex-col justify-between rounded-2xl border border-border bg-surface p-7 shadow-xs transition-shadow duration-300 hover:shadow-lg">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                        <StepIcon className="h-6 w-6" />
-                      </span>
-                      <span className="font-display text-sm font-bold tabular-nums text-muted">
-                        {step.num}
-                      </span>
-                    </div>
-                    <h3 className="mt-6 font-display text-xl font-semibold text-fg">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-muted">{step.body}</p>
-                  </div>
-                </div>
-              </TiltCard>
-            );
-          })}
-        </RevealOnScroll>
+        <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-3">
+          {steps.map((step) => (
+            <div key={step.title} className="border-t border-border pt-6">
+              <h3 className="font-display text-xl font-semibold text-fg">{step.title}</h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-muted">{step.body}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* ───── 5. Agency Promise & Direct WhatsApp Conversion ───── */}
       <section className="container-page pb-20 sm:pb-28">
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#071f24] via-[#0e4a4e] to-[#07191d] px-6 py-12 text-white shadow-xl sm:px-12 sm:py-16 lg:px-16">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(217,155,70,0.2),transparent_68%)]"
-          />
-
-          <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12">
+        <div className="overflow-hidden rounded-3xl bg-[#071619] px-6 py-12 text-white sm:px-12 sm:py-16 lg:px-16">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="space-y-5 lg:col-span-7">
               <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
                 {t("promiseTitle")}
@@ -372,13 +325,11 @@ export default async function HomePage({ params }: HomePageProps) {
               </div>
             </div>
 
-            <div className="space-y-3.5 rounded-2xl border border-white/15 bg-black/20 p-6 backdrop-blur-xs lg:col-span-5">
+            <div className="divide-y divide-white/15 lg:col-span-5">
               {promisePillars.map((pillar) => (
-                <div key={pillar} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/20 text-white">
-                    <IconCheck className="h-3.5 w-3.5" />
-                  </span>
-                  <p className="text-sm font-medium leading-relaxed text-white/95">{pillar}</p>
+                <div key={pillar} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0">
+                  <IconCheck className="mt-1 h-4 w-4 shrink-0 text-amber-200" />
+                  <p className="text-sm font-medium leading-relaxed text-white/90">{pillar}</p>
                 </div>
               ))}
             </div>
@@ -391,11 +342,7 @@ export default async function HomePage({ params }: HomePageProps) {
         <div className="container-page">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-subtle px-3 py-1 text-xs font-semibold text-primary">
-                <IconStar className="h-3.5 w-3.5" />
-                <span>{t("googleReviewsBadge")}</span>
-              </span>
-              <h2 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-fg sm:text-4xl">
+              <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-fg sm:text-4xl">
                 {t("trustTitle")}
               </h2>
               <p className="mt-3 text-base leading-relaxed text-muted sm:text-lg">
@@ -415,9 +362,9 @@ export default async function HomePage({ params }: HomePageProps) {
             )}
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-3">
             {trustCards.map((card) => (
-              <article key={card.title} className="rounded-2xl border border-border bg-surface p-6">
+              <article key={card.title} className="border-t border-border pt-6">
                 <h3 className="font-display text-lg font-semibold text-fg">{card.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{card.body}</p>
               </article>
@@ -428,8 +375,8 @@ export default async function HomePage({ params }: HomePageProps) {
 
       {/* ───── 7. Interactive FAQ + FAQPage Schema ───── */}
       <section className="container-page py-20 sm:py-24">
-        <div className="mx-auto max-w-3xl">
-          <div className="mb-10 text-center">
+        <div className="max-w-3xl">
+          <div className="mb-10">
             <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-fg sm:text-4xl">
               {t("faqTitle")}
             </h2>

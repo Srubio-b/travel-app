@@ -250,13 +250,10 @@ export function PackageFilter({ destinations, labels }: PackageFilterProps) {
       {/* Results count & clear filters bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs text-muted">
         <span
-          className={`inline-flex items-center gap-2 font-medium transition-opacity duration-200 ${
-            isPending ? "opacity-70" : "opacity-100"
+          className={`inline-flex items-center font-medium transition-opacity duration-200 ${
+            isPending ? "opacity-60" : "opacity-100"
           }`}
         >
-          {isPending && (
-            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-          )}
           <span>{labels.resultsCount}</span>
         </span>
         {hasActiveFilters && (

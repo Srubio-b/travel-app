@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ProfileForm } from "./profile-form";
 import { Link } from "@/lib/i18n/navigation";
-import { IconArrowRight, IconCalendar, IconCompass, IconStar } from "@/components/shared/Icons";
+import { IconCalendar, IconCompass, IconStar } from "@/components/shared/Icons";
 import { buildWhatsAppUrl, GOOGLE_REVIEWS_URL } from "@/lib/config/site";
 import { formatCOP } from "@/lib/format/currency";
 import type { BookingStatus } from "@/types";
@@ -204,10 +204,9 @@ export default async function PerfilPage({ params }: { params: Promise<{ locale:
             </p>
             <Link
               href="/paquetes"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-deep"
+              className="mt-5 inline-flex items-center rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-deep"
             >
-              <span>{t("tripsExploreCta")}</span>
-              <IconArrowRight className="h-3.5 w-3.5" />
+              {t("tripsExploreCta")}
             </Link>
           </div>
         ) : (
@@ -251,8 +250,8 @@ export default async function PerfilPage({ params }: { params: Promise<{ locale:
                         {trip.trip_end ? ` – ${formatTripDate(trip.trip_end, locale)}` : ""}
                       </span>
                       {trip.travel_packages && (
-                        <span>
-                          · {tCatalog("days", { count: trip.travel_packages.duration_days })}
+                        <span className="ml-2">
+                          {tCatalog("days", { count: trip.travel_packages.duration_days })}
                         </span>
                       )}
                     </p>
@@ -332,10 +331,9 @@ export default async function PerfilPage({ params }: { params: Promise<{ locale:
                 <div className="mt-4 border-t border-border/70 pt-3">
                   <Link
                     href={`/reservar/${booking.booking_code}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                    className="text-xs font-semibold text-primary hover:underline"
                   >
-                    <span>{t("viewBookingCta")}</span>
-                    <IconArrowRight className="h-3.5 w-3.5" />
+                    {t("viewBookingCta")}
                   </Link>
                 </div>
               </article>

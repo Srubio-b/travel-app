@@ -4,24 +4,18 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { PackageGallery } from "@/components/catalog/PackageGallery";
 import { PageEntrance } from "@/components/shared/PageEntrance";
-import { RevealOnScroll } from "@/components/shared/RevealOnScroll";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import { MagneticButton } from "@/components/shared/MagneticButton";
 import { ShareButton } from "@/components/shared/ShareButton";
 import { SchemaScript } from "@/components/shared/SchemaScript";
 import { DepartureBookingCard } from "@/components/booking/DepartureBookingCard";
 import {
-  IconArrowRight,
-  IconCalendar,
   IconCheck,
   IconChevronRight,
-  IconClock,
-  IconGlobe,
   IconMapPin,
   IconMessageCircle,
   IconPlane,
   IconShieldCheck,
-  IconUsers,
   IconX,
 } from "@/components/shared/Icons";
 import { Link } from "@/lib/i18n/navigation";
@@ -250,11 +244,8 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     {pkg.destinations.length > 0 && (
-                      <p
-                        data-enter="kicker"
-                        className="mb-1.5 font-serif text-lg italic text-primary"
-                      >
-                        {pkg.destinations.map((d) => `${d.name}, ${d.country}`).join(" · ")}
+                      <p data-enter="kicker" className="mb-1.5 font-mono text-xs text-muted">
+                        {pkg.destinations.map((d) => d.name).join(", ")}
                       </p>
                     )}
                     <h1
@@ -275,90 +266,53 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                 </div>
               </header>
 
-              {/* Quick facts grid */}
-              <div data-enter="item" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                    <IconClock className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <span className="block text-xs font-medium text-muted">
-                      {t("quickDuration")}
-                    </span>
-                    <span className="font-semibold text-fg">
-                      {tCatalog("days", { count: pkg.durationDays })}
-                    </span>
-                  </div>
+              {/* Quick facts definition grid */}
+              <dl
+                data-enter="item"
+                className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-6 sm:grid-cols-3"
+              >
+                <div>
+                  <dt className="text-xs font-medium text-muted">{t("quickDuration")}</dt>
+                  <dd className="mt-1 font-semibold text-fg">
+                    {tCatalog("days", { count: pkg.durationDays })}
+                  </dd>
                 </div>
 
-                <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                    <IconGlobe className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <span className="block text-xs font-medium text-muted">{t("quickScope")}</span>
-                    <span className="font-semibold text-fg">
-                      {pkg.isNational ? tCatalog("badgeNational") : tCatalog("badgeInternational")}
-                    </span>
-                  </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted">{t("quickScope")}</dt>
+                  <dd className="mt-1 font-semibold text-fg">
+                    {pkg.isNational ? tCatalog("badgeNational") : tCatalog("badgeInternational")}
+                  </dd>
                 </div>
 
-                <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                    <IconMessageCircle className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <span className="block text-xs font-medium text-muted">
-                      {t("quickAdvisor")}
-                    </span>
-                    <span className="font-semibold text-fg">{t("advisorValue")}</span>
-                  </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted">{t("quickAdvisor")}</dt>
+                  <dd className="mt-1 font-semibold text-fg">{t("advisorValue")}</dd>
                 </div>
 
                 {pkg.departureCity && (
-                  <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-4">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                      <IconPlane className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <span className="block text-xs font-medium text-muted">
-                        {t("departureCity")}
-                      </span>
-                      <span className="font-semibold text-fg">{pkg.departureCity}</span>
-                    </div>
+                  <div>
+                    <dt className="text-xs font-medium text-muted">{t("departureCity")}</dt>
+                    <dd className="mt-1 font-semibold text-fg">{pkg.departureCity}</dd>
                   </div>
                 )}
 
                 {pkg.seasonLabel && (
-                  <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-4">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                      <IconCalendar className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <span className="block text-xs font-medium text-muted">
-                        {t("seasonLabel")}
-                      </span>
-                      <span className="font-semibold text-fg">{pkg.seasonLabel}</span>
-                    </div>
+                  <div>
+                    <dt className="text-xs font-medium text-muted">{t("seasonLabel")}</dt>
+                    <dd className="mt-1 font-semibold text-fg">{pkg.seasonLabel}</dd>
                   </div>
                 )}
 
                 {pkg.minTravelers > 1 && (
-                  <div className="flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-4">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                      <IconUsers className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <span className="block text-xs font-medium text-muted">
-                        {t("minTravelers")}
-                      </span>
-                      <span className="font-semibold text-fg">
-                        {t("minTravelersValue", { count: pkg.minTravelers })}
-                      </span>
-                    </div>
+                  <div>
+                    <dt className="text-xs font-medium text-muted">{t("minTravelers")}</dt>
+                    <dd className="mt-1 font-semibold text-fg">
+                      {t("minTravelersValue", { count: pkg.minTravelers })}
+                    </dd>
                   </div>
                 )}
-              </div>
+              </dl>
 
               {/* Optional rate validity & transparency banner */}
               {(pkg.validFrom || pkg.validUntil || pkg.seasonLabel) && (
@@ -402,9 +356,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
 
               {/* Includes & Excludes */}
               {(includeItems.length > 0 || excludeItems.length > 0) && (
-                <RevealOnScroll className="grid gap-6 md:grid-cols-2">
+                <div className="grid gap-10 md:grid-cols-2">
                   {includeItems.length > 0 && (
-                    <section className="rounded-2xl border border-border bg-surface p-6">
+                    <section className="border-t border-border pt-6">
                       <h2 className="font-display text-lg font-semibold text-fg">
                         {t("includes")}
                       </h2>
@@ -422,7 +376,7 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                   )}
 
                   {excludeItems.length > 0 && (
-                    <section className="rounded-2xl border border-border bg-surface p-6">
+                    <section className="border-t border-border pt-6">
                       <h2 className="font-display text-lg font-semibold text-fg">
                         {t("excludes")}
                       </h2>
@@ -438,24 +392,26 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                       </ul>
                     </section>
                   )}
-                </RevealOnScroll>
+                </div>
               )}
 
               {/* Day-by-day Itinerary */}
               {pkg.itinerary.length > 0 && (
-                <RevealOnScroll className="space-y-5">
+                <div className="space-y-4">
                   <h2 className="font-display text-xl font-semibold text-fg">
                     {t("itineraryTitle")}
                   </h2>
-                  <ol className="relative space-y-5 border-l-2 border-primary/25 pl-6">
+                  <ol className="divide-y divide-border border-y border-border">
                     {pkg.itinerary.map((step) => (
-                      <li key={step.day} className="relative">
-                        <span className="absolute -left-[31px] top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 border-primary bg-bg" />
-                        <div className="rounded-2xl border border-border bg-surface p-5">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                            {t("itineraryDay", { day: step.day })}
-                          </span>
-                          <h3 className="mt-1 font-display text-lg font-semibold text-fg">
+                      <li
+                        key={step.day}
+                        className="grid gap-2 py-5 sm:grid-cols-[88px_1fr] sm:gap-6"
+                      >
+                        <span className="pt-1 font-mono text-xs font-medium text-muted">
+                          {t("itineraryDay", { day: step.day })}
+                        </span>
+                        <div>
+                          <h3 className="font-display text-lg font-semibold text-fg">
                             {step.title}
                           </h3>
                           <p className="mt-1.5 text-sm leading-relaxed text-fg/80">
@@ -465,12 +421,12 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                       </li>
                     ))}
                   </ol>
-                </RevealOnScroll>
+                </div>
               )}
 
               {/* Included Destinations */}
               {pkg.destinations.length > 0 && (
-                <RevealOnScroll className="space-y-4">
+                <div className="space-y-4">
                   <h2 className="font-display text-xl font-semibold text-fg">
                     {t("destinationsIncluded")}
                   </h2>
@@ -480,24 +436,21 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                         key={d.slug}
                         href={`/destinos/${d.slug}`}
                         transitionTypes={["nav-forward"]}
-                        className="group flex items-center justify-between rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/50"
+                        className="group flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/50"
                       >
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                            <IconMapPin className="h-5 w-5" />
-                          </span>
-                          <div>
-                            <p className="font-display font-semibold text-fg transition-colors group-hover:text-primary">
-                              {d.name}
-                            </p>
-                            <p className="text-xs text-muted">{d.country}</p>
-                          </div>
+                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-subtle text-primary">
+                          <IconMapPin className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <p className="font-display font-semibold text-fg transition-colors group-hover:text-primary">
+                            {d.name}
+                          </p>
+                          <p className="text-xs text-muted">{d.country}</p>
                         </div>
-                        <IconArrowRight className="h-4 w-4 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                       </Link>
                     ))}
                   </div>
-                </RevealOnScroll>
+                </div>
               )}
             </div>
 

@@ -3,14 +3,13 @@
 import { ViewTransition, useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Link } from "@/lib/i18n/navigation";
 import { AmbientVideo } from "@/components/shared/AmbientVideo";
 import { isUnsplashUrl, PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
-import { IconArrowLeft, IconMapPin } from "@/components/shared/Icons";
+import { IconArrowLeft } from "@/components/shared/Icons";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+gsap.registerPlugin(useGSAP);
 
 type DestinationHeroProps = {
   slug?: string;
@@ -24,8 +23,8 @@ type DestinationHeroProps = {
 };
 
 /**
- * Full-bleed destination hero designed to blend seamlessly under the transparent
- * floating header, with shared-element morph entry, calm scroll parallax, and editorial type.
+ * Full-bleed destination hero designed to blend under the transparent floating
+ * header, with shared-element morph entry and calm single-sans typography.
  */
 export function DestinationHero({
   slug,
@@ -49,54 +48,29 @@ export function DestinationHero({
         tl.from(
           "[data-dest-media]",
           {
-            scale: 1.045,
-            duration: 0.95,
+            scale: 1.035,
+            duration: 0.85,
             ease: "power2.out",
           },
           0,
         ).from(
           "[data-dest-enter]",
           {
-            y: 24,
+            y: 18,
             opacity: 0,
-            duration: 0.72,
-            stagger: 0.08,
+            duration: 0.65,
+            stagger: 0.06,
             clearProps: "transform",
           },
-          0.08,
+          0.06,
         );
-
-        gsap.to("[data-dest-media]", {
-          yPercent: 8,
-          ease: "none",
-          scrollTrigger: {
-            trigger: scopeRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
-          },
-        });
-
-        gsap.to("[data-dest-foreground]", {
-          yPercent: -5,
-          ease: "none",
-          scrollTrigger: {
-            trigger: scopeRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
-          },
-        });
       });
     },
     { scope: scopeRef },
   );
 
   const mediaBox = (
-    <div
-      data-dest-media
-      className="pointer-events-none absolute -inset-4 overflow-hidden will-change-transform"
-    >
+    <div data-dest-media className="pointer-events-none absolute inset-0 overflow-hidden">
       <Image
         src={imageSrc}
         alt={imageAlt}
@@ -143,20 +117,13 @@ export function DestinationHero({
         )}
       </div>
 
-      <div
-        data-dest-foreground
-        className="container-page relative z-10 pb-16 pt-20 will-change-transform sm:pb-20"
-      >
-        <span
-          data-dest-enter
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-md"
-        >
-          <IconMapPin className="h-3.5 w-3.5 text-amber-300" />
-          <span className="font-serif text-sm italic tracking-wide">{regionLine}</span>
-        </span>
+      <div className="container-page relative z-10 pb-16 pt-20 sm:pb-20">
+        <p data-dest-enter className="font-mono text-xs text-white/80">
+          {regionLine}
+        </p>
         <h1
           data-dest-enter
-          className="mt-4 font-display text-[clamp(2.6rem,6vw,5rem)] font-bold leading-[1.03] tracking-[-0.025em] text-white"
+          className="mt-2 font-display text-[clamp(2.6rem,6vw,5rem)] font-bold leading-[1.03] tracking-[-0.025em] text-white"
         >
           {name}
         </h1>

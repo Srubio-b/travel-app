@@ -12,7 +12,7 @@ import {
   projectGlobeMarker,
 } from "@/lib/geo/destination-coords";
 import { MagneticButton } from "@/components/shared/MagneticButton";
-import { IconArrowRight, IconGlobe, IconMapPin } from "@/components/shared/Icons";
+import { IconGlobe, IconMapPin } from "@/components/shared/Icons";
 
 export interface GlobeDestinationItem {
   slug: string;
@@ -26,7 +26,6 @@ export interface GlobeDestinationItem {
 export interface InteractiveGlobeShowcaseProps {
   destinations: GlobeDestinationItem[];
   labels: {
-    eyebrow: string;
     title: string;
     subtitle: string;
     dragHint: string;
@@ -288,19 +287,9 @@ export function InteractiveGlobeShowcase({ destinations, labels }: InteractiveGl
       ref={sectionRef}
       className="relative overflow-hidden bg-[#071619] py-20 text-white sm:py-28"
     >
-      {/* Pure CSS atmospheric radial glow (no expensive blur filter) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 h-[540px] w-[720px] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center,rgba(24,132,126,0.2),transparent_68%)]"
-      />
-
       <div className="container-page relative z-10">
         <div className="max-w-2xl">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-amber-300">
-            <IconGlobe className="h-3.5 w-3.5" />
-            <span>{labels.eyebrow}</span>
-          </p>
-          <h2 className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
+          <h2 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
             {labels.title}
           </h2>
           <p className="mt-3 text-base leading-relaxed text-white/75 sm:text-lg">
@@ -424,7 +413,7 @@ export function InteractiveGlobeShowcase({ destinations, labels }: InteractiveGl
                   </div>
                   <div className="flex flex-col justify-between p-6 sm:col-span-7">
                     <div>
-                      <p className="font-serif text-base italic text-amber-300">
+                      <p className="font-mono text-xs text-amber-200/90">
                         {selected.region ? `${selected.region}, ` : ""}
                         {selected.country}
                       </p>
@@ -443,10 +432,9 @@ export function InteractiveGlobeShowcase({ destinations, labels }: InteractiveGl
                         <Link
                           href={`/destinos/${selected.slug}`}
                           transitionTypes={["nav-forward"]}
-                          className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#071619] transition-colors hover:bg-white/90"
+                          className="inline-flex items-center rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#071619] transition-colors hover:bg-white/90"
                         >
-                          <span>{labels.exploreCta}</span>
-                          <IconArrowRight className="h-3.5 w-3.5" />
+                          {labels.exploreCta}
                         </Link>
                       </MagneticButton>
                       <Link

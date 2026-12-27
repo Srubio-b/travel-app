@@ -57,8 +57,12 @@ export default async function TermsPage({ params }: Props) {
               >
                 {t("termsTitle")}
               </h1>
-              <p data-enter="subtitle" className="text-sm text-muted">
-                {AGENCY_NAME} · {AGENCY_RNT}
+              <p
+                data-enter="subtitle"
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"
+              >
+                <span>{AGENCY_NAME}</span>
+                <span className="font-mono text-xs">{AGENCY_RNT}</span>
               </p>
             </header>
 

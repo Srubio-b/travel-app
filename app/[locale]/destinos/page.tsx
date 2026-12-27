@@ -3,7 +3,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { EditorialPageHeader } from "@/components/shared/EditorialPageHeader";
 import { PageEntrance } from "@/components/shared/PageEntrance";
-import { RevealOnScroll } from "@/components/shared/RevealOnScroll";
 import { DestinationCatalogClient } from "@/components/destinations/DestinationCatalogClient";
 import { MagneticButton } from "@/components/shared/MagneticButton";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
@@ -52,7 +51,6 @@ export default async function DestinosPage({ params }: DestinosPageProps) {
       <PageEntrance>
         <EditorialPageHeader
           standalone={false}
-          eyebrow="Atlas · L&A Viajes"
           title={t("title")}
           subtitle={t("subtitle")}
           backgroundImageSrc={EDITORIAL_PHOTOS.destinationsHeader.url}
@@ -105,13 +103,9 @@ export default async function DestinosPage({ params }: DestinosPageProps) {
           )}
 
           {/* Custom destination callout */}
-          <RevealOnScroll className="mt-16">
-            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#082026] via-[#0e363e] to-[#07181c] p-7 text-white shadow-lg sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-11">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(217,155,70,0.18),transparent_68%)]"
-              />
-              <div className="relative z-10 max-w-xl space-y-2">
+          <div className="mt-16">
+            <div className="overflow-hidden rounded-3xl bg-[#071619] p-7 text-white shadow-lg sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-11">
+              <div className="max-w-xl space-y-2">
                 <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
                   {t("customDestinationTitle")}
                 </h2>
@@ -119,7 +113,7 @@ export default async function DestinosPage({ params }: DestinosPageProps) {
                   {t("customDestinationBody")}
                 </p>
               </div>
-              <div className="relative z-10 mt-6 shrink-0 sm:mt-0">
+              <div className="mt-6 shrink-0 sm:mt-0">
                 <MagneticButton>
                   <WhatsAppButton
                     variant="inverted"
@@ -129,7 +123,7 @@ export default async function DestinosPage({ params }: DestinosPageProps) {
                 </MagneticButton>
               </div>
             </div>
-          </RevealOnScroll>
+          </div>
         </section>
       </PageEntrance>
     </PublicLayout>

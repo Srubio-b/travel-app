@@ -7,19 +7,16 @@ import { PublicLayout } from "@/components/layout/PublicLayout";
 import { PackageCard } from "@/components/catalog/PackageCard";
 import { PageEntrance } from "@/components/shared/PageEntrance";
 import { isUnsplashUrl, PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
-import { RevealOnScroll } from "@/components/shared/RevealOnScroll";
 import { ShareButton } from "@/components/shared/ShareButton";
 import { SchemaScript } from "@/components/shared/SchemaScript";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import {
   IconArrowLeft,
-  IconArrowRight,
   IconCalendar,
   IconCheck,
   IconChevronRight,
   IconClock,
   IconMapPin,
-  IconSparkles,
 } from "@/components/shared/Icons";
 import { Link } from "@/lib/i18n/navigation";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -117,8 +114,6 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
   const toc = extractTocItems(blocks);
   const readingMinutes = estimateReadingTimeMin(guide.content);
   const updatedDateLabel = formatUpdatedDate(guide.updatedAt, locale);
-
-  const sectionIndexById = new Map(toc.map((item, idx) => [item.id, idx + 1]));
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -221,7 +216,7 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
 
                 <p
                   data-enter="subtitle"
-                  className="max-w-3xl font-serif text-xl italic leading-relaxed text-fg/80 sm:text-2xl"
+                  className="max-w-3xl text-lg leading-relaxed text-muted sm:text-xl"
                 >
                   {guide.excerpt}
                 </p>
@@ -253,46 +248,32 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
               <div data-enter="item" className="space-y-6 lg:col-span-8">
                 {/* Mobile ToC */}
                 {toc.length >= 2 && (
-                  <nav
-                    aria-label={t("tocTitle")}
-                    className="rounded-2xl border border-border bg-surface p-5 lg:hidden"
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-                      {t("tocTitle")}
-                    </p>
-                    <ol className="mt-3 space-y-2 text-sm">
-                      {toc.map((item, idx) => (
+                  <nav aria-label={t("tocTitle")} className="border-y border-border py-5 lg:hidden">
+                    <p className="text-sm font-semibold text-fg">{t("tocTitle")}</p>
+                    <ul className="mt-3 space-y-2 text-sm">
+                      {toc.map((item) => (
                         <li key={item.id}>
                           <a
                             href={`#${item.id}`}
-                            className="flex items-baseline gap-2.5 text-fg/80 transition-colors hover:text-primary"
+                            className="text-fg/80 transition-colors hover:text-primary"
                           >
-                            <span className="font-serif text-xs italic text-primary">
-                              {String(idx + 1).padStart(2, "0")}
-                            </span>
-                            <span>{item.text}</span>
+                            {item.text}
                           </a>
                         </li>
                       ))}
-                    </ol>
+                    </ul>
                   </nav>
                 )}
 
                 {blocks.map((block, index) => {
                   if (block.type === "heading" && block.level === 2) {
-                    const sectionNum = sectionIndexById.get(block.id);
                     return (
                       <h2
                         key={block.id}
                         id={block.id}
-                        className="flex scroll-mt-28 items-baseline gap-3 border-b border-border/75 pb-2.5 pt-6 font-display text-2xl font-bold leading-snug tracking-tight text-fg sm:text-[1.75rem]"
+                        className="scroll-mt-28 border-b border-border/75 pb-2.5 pt-6 font-display text-2xl font-bold leading-snug tracking-tight text-fg sm:text-[1.75rem]"
                       >
-                        {sectionNum ? (
-                          <span className="shrink-0 font-serif text-lg italic text-primary">
-                            {String(sectionNum).padStart(2, "0")}
-                          </span>
-                        ) : null}
-                        <span>{block.text}</span>
+                        {block.text}
                       </h2>
                     );
                   }
@@ -311,10 +292,7 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
 
                   if (block.type === "list") {
                     return (
-                      <ul
-                        key={index}
-                        className="space-y-3 rounded-2xl border border-border/75 bg-surface p-5 shadow-xs sm:p-6"
-                      >
+                      <ul key={index} className="space-y-2.5 py-1">
                         {block.items.map((item, i) => (
                           <li
                             key={i}
@@ -332,15 +310,9 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
 
                   if (block.type === "callout") {
                     return (
-                      <aside
-                        key={index}
-                        className="rounded-2xl border border-accent/35 bg-accent-subtle/60 p-5 sm:p-6"
-                      >
-                        <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent-foreground">
-                          <IconSparkles className="h-3.5 w-3.5 text-accent" />
-                          <span>{t("advisorTipLabel")}</span>
-                        </p>
-                        <p className="mt-2.5 text-base leading-relaxed text-fg/90">
+                      <aside key={index} className="rounded-xl bg-surface-subtle p-5 sm:p-6">
+                        <p className="text-xs font-semibold text-primary">{t("advisorTipLabel")}</p>
+                        <p className="mt-2 text-base leading-relaxed text-fg/90">
                           {renderInlineText(block.text)}
                         </p>
                       </aside>
@@ -357,13 +329,9 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
                   );
                 })}
 
-                {/* Oceanic dark conversion banner */}
-                <div className="relative mt-10 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#071f24] via-[#0e4a4e] to-[#07191d] p-7 text-white shadow-xl sm:p-9">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(217,155,70,0.2),transparent_68%)]"
-                  />
-                  <div className="relative z-10 space-y-4">
+                {/* Dark conversion banner */}
+                <div className="mt-10 overflow-hidden rounded-3xl bg-[#071619] p-7 text-white shadow-lg sm:p-9">
+                  <div className="space-y-4">
                     <h2 className="font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
                       {t("ctaTitle")}
                     </h2>
@@ -398,26 +366,21 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
                   {toc.length >= 2 && (
                     <nav
                       aria-label={t("tocTitle")}
-                      className="hidden rounded-2xl border border-border bg-surface p-6 shadow-xs lg:block"
+                      className="hidden border-t border-border pt-5 lg:block"
                     >
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-                        {t("tocTitle")}
-                      </p>
-                      <ol className="mt-4 space-y-3 text-sm">
-                        {toc.map((item, idx) => (
+                      <p className="text-sm font-semibold text-fg">{t("tocTitle")}</p>
+                      <ul className="mt-4 space-y-3 text-sm">
+                        {toc.map((item) => (
                           <li key={item.id}>
                             <a
                               href={`#${item.id}`}
-                              className="group flex items-baseline gap-3 text-fg/80 transition-colors hover:text-primary"
+                              className="leading-snug text-fg/80 transition-colors hover:text-primary"
                             >
-                              <span className="shrink-0 font-serif text-xs italic text-primary/80 transition-colors group-hover:text-primary">
-                                {String(idx + 1).padStart(2, "0")}
-                              </span>
-                              <span className="leading-snug">{item.text}</span>
+                              {item.text}
                             </a>
                           </li>
                         ))}
-                      </ol>
+                      </ul>
                     </nav>
                   )}
 
@@ -425,7 +388,7 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
                     <Link
                       href={`/destinos/${destinationDetail.slug}`}
                       transitionTypes={["nav-forward"]}
-                      className="group block overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition-all duration-300 hover:border-primary/45 hover:shadow-lg"
+                      className="group block overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition-all duration-300 hover:border-primary/45 hover:shadow-md"
                     >
                       <div className="relative aspect-[16/9] overflow-hidden bg-surface-subtle">
                         <Image
@@ -440,24 +403,19 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
                           className="object-cover transition-transform duration-500 ease-out-expo group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#061316]/75 via-transparent to-transparent" />
-                        <span className="absolute bottom-3 left-4 font-serif text-sm italic text-amber-200">
+                        <span className="absolute bottom-3 left-4 font-mono text-xs text-white/85">
                           {destinationDetail.region
                             ? `${destinationDetail.region}, ${destinationDetail.country}`
                             : destinationDetail.country}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-3 p-5">
-                        <div className="min-w-0">
-                          <h3 className="truncate font-display text-lg font-bold text-fg transition-colors group-hover:text-primary">
-                            {destinationDetail.name}
-                          </h3>
-                          <p className="mt-0.5 text-xs font-semibold text-primary">
-                            {t("exploreDestination")}
-                          </p>
-                        </div>
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                          <IconArrowRight className="h-4 w-4" />
-                        </span>
+                      <div className="p-5">
+                        <h3 className="truncate font-display text-lg font-bold text-fg transition-colors group-hover:text-primary">
+                          {destinationDetail.name}
+                        </h3>
+                        <p className="mt-0.5 text-xs font-semibold text-primary">
+                          {t("exploreDestination")}
+                        </p>
                       </div>
                     </Link>
                   )}
@@ -491,14 +449,11 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
                 <h2 className="font-display text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                   {t("relatedPackagesTitle")}
                 </h2>
-                <RevealOnScroll
-                  variant="clip"
-                  className="mt-7 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3"
-                >
+                <div className="mt-7 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
                   {relatedPackages.map((pkg) => (
                     <PackageCard key={pkg.slug} pkg={pkg} />
                   ))}
-                </RevealOnScroll>
+                </div>
               </div>
             )}
 
@@ -512,20 +467,19 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
                   <Link
                     href="/guias"
                     transitionTypes={["nav-back"]}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-primary-deep"
+                    className="text-sm font-semibold text-primary underline-offset-4 transition-colors hover:text-primary-deep hover:underline"
                   >
-                    <span>{t("backToGuides")}</span>
-                    <IconArrowRight className="h-4 w-4" />
+                    {t("backToGuides")}
                   </Link>
                 </div>
 
-                <RevealOnScroll className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2">
                   {otherGuides.map((other) => (
                     <Link
                       key={other.id}
                       href={`/guias/${other.slug}`}
                       transitionTypes={["nav-forward"]}
-                      className="group grid overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition-all duration-300 hover:border-primary/45 hover:shadow-lg sm:grid-cols-12"
+                      className="group grid overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition-all duration-300 hover:border-primary/45 hover:shadow-md sm:grid-cols-12"
                     >
                       <div className="relative aspect-[16/10] bg-surface-subtle sm:col-span-5 sm:aspect-auto sm:min-h-[168px]">
                         <Image
@@ -549,14 +503,13 @@ export default async function GuideDetailPage({ params }: GuideDetailPageProps) 
                             {other.excerpt}
                           </p>
                         </div>
-                        <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                          <span>{t("readGuide")}</span>
-                          <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        <span className="mt-4 text-xs font-semibold text-primary underline-offset-4 group-hover:underline">
+                          {t("readGuide")}
                         </span>
                       </div>
                     </Link>
                   ))}
-                </RevealOnScroll>
+                </div>
               </div>
             )}
           </div>

@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { PageEntrance } from "@/components/shared/PageEntrance";
 import { Link } from "@/lib/i18n/navigation";
-import { IconArrowRight, IconCompass } from "@/components/shared/Icons";
+import { IconCompass } from "@/components/shared/Icons";
 
 /**
  * Locale-aware 404 with the site's shared layout.
@@ -49,10 +49,9 @@ export default async function NotFound() {
             <Link
               href="/paquetes"
               transitionTypes={["nav-forward"]}
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-6 py-3 text-sm font-semibold text-fg transition-colors hover:border-primary/50 hover:text-primary"
+              className="inline-flex items-center rounded-xl border border-border bg-surface px-6 py-3 text-sm font-semibold text-fg transition-colors hover:border-primary/50 hover:text-primary"
             >
-              <span>{tCatalog("title")}</span>
-              <IconArrowRight className="h-4 w-4" />
+              {tCatalog("title")}
             </Link>
           </div>
         </section>

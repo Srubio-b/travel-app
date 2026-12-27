@@ -2,7 +2,6 @@ import { ViewTransition } from "react";
 import { getTranslations } from "next-intl/server";
 import type { PackageCardData } from "@/lib/supabase/queries";
 import { PackageCard } from "@/components/catalog/PackageCard";
-import { RevealOnScroll } from "@/components/shared/RevealOnScroll";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import { IconCompass } from "@/components/shared/Icons";
 
@@ -29,11 +28,7 @@ export async function PackageGrid({ packages }: PackageGridProps) {
   }
 
   return (
-    <RevealOnScroll
-      variant="clip"
-      refreshKey={packages.map((pkg) => pkg.slug).join(",")}
-      className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3"
-    >
+    <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
       {packages.map((pkg) => (
         <ViewTransition key={pkg.slug} update="morph" default="none">
           <div className="h-full">
@@ -41,6 +36,6 @@ export async function PackageGrid({ packages }: PackageGridProps) {
           </div>
         </ViewTransition>
       ))}
-    </RevealOnScroll>
+    </div>
   );
 }

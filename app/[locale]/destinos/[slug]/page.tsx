@@ -5,11 +5,8 @@ import { PublicLayout } from "@/components/layout/PublicLayout";
 import { DestinationHero } from "@/components/destinations/DestinationHero";
 import { PackageGallery } from "@/components/catalog/PackageGallery";
 import { PackageCard } from "@/components/catalog/PackageCard";
-import { RevealOnScroll } from "@/components/shared/RevealOnScroll";
-import { TiltCard } from "@/components/shared/TiltCard";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
 import { SchemaScript } from "@/components/shared/SchemaScript";
-import { IconCalendar, IconCompass, IconMapPin, IconSparkles } from "@/components/shared/Icons";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getDestinationBySlug } from "@/lib/supabase/queries";
 import { SITE_URL } from "@/lib/config/site";
@@ -157,8 +154,6 @@ export default async function DestinationPage({ params }: DestinationPageProps) 
 
   const { overview, sections } = parseDestinationSections(destination.description);
 
-  const sectionIcons = [IconSparkles, IconCompass, IconMapPin, IconCalendar];
-
   return (
     <PublicLayout transparentHeader transitionKey={slug}>
       <SchemaScript schema={destinationSchema} />
@@ -179,58 +174,38 @@ export default async function DestinationPage({ params }: DestinationPageProps) 
       {/* ───── Cultural Discovery Content & Visual Gallery ───── */}
       <section className="container-page py-14 sm:py-20">
         {(overview || sections.length > 0) && (
-          <div className="space-y-10">
+          <div className="space-y-12">
             {overview && (
-              <RevealOnScroll className="max-w-3xl space-y-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-subtle px-3 py-1 text-xs font-semibold text-primary">
-                  {destination.isNational
-                    ? tDestinations("badgeNational")
-                    : tDestinations("badgeInternational")}
-                </span>
+              <div className="max-w-3xl space-y-3">
                 <h2 className="font-display text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                   {t("aboutDestination")}
                 </h2>
                 <p className="prose-content text-base leading-relaxed text-fg/85 sm:text-lg">
                   {overview}
                 </p>
-              </RevealOnScroll>
+              </div>
             )}
 
             {sections.length > 0 && (
-              <RevealOnScroll variant="clip" className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                {sections.map((section, idx) => {
-                  const SectionIcon = sectionIcons[idx % sectionIcons.length];
-                  return (
-                    <TiltCard key={section.heading} className="h-full rounded-2xl">
-                      <article className="h-full rounded-2xl border border-border bg-surface p-6 shadow-xs transition-shadow duration-300 hover:shadow-lg sm:p-7">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                              <SectionIcon className="h-5 w-5" />
-                            </span>
-                            <h3 className="font-display text-lg font-semibold text-fg">
-                              {section.heading}
-                            </h3>
-                          </div>
-                          <span className="font-serif text-lg italic text-muted">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                        </div>
-                        <p className="mt-4 text-sm leading-relaxed text-fg/85 sm:text-base">
-                          {section.body}
-                        </p>
-                      </article>
-                    </TiltCard>
-                  );
-                })}
-              </RevealOnScroll>
+              <div className="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
+                {sections.map((section) => (
+                  <article key={section.heading} className="border-t border-border pt-6">
+                    <h3 className="font-display text-lg font-semibold text-fg">
+                      {section.heading}
+                    </h3>
+                    <p className="mt-3 text-sm leading-relaxed text-fg/85 sm:text-base">
+                      {section.body}
+                    </p>
+                  </article>
+                ))}
+              </div>
             )}
           </div>
         )}
 
         {/* Interactive visual showcase */}
         {destination.galleryImages.length >= 2 && (
-          <RevealOnScroll className="mt-14 space-y-5">
+          <div className="mt-14 space-y-5">
             <div className="max-w-2xl">
               <h2 className="font-display text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {t("galleryTitle")}
@@ -251,7 +226,7 @@ export default async function DestinationPage({ params }: DestinationPageProps) 
                 }),
               }}
             />
-          </RevealOnScroll>
+          </div>
         )}
 
         <div className="mt-14">
@@ -283,14 +258,11 @@ export default async function DestinationPage({ params }: DestinationPageProps) 
               </div>
             </div>
           ) : (
-            <RevealOnScroll
-              variant="clip"
-              className="mt-8 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3"
-            >
+            <div className="mt-8 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
               {destination.packages.map((pkg) => (
                 <PackageCard key={pkg.slug} pkg={pkg} />
               ))}
-            </RevealOnScroll>
+            </div>
           )}
         </div>
       </section>

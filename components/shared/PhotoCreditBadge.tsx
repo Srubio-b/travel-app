@@ -19,7 +19,7 @@ export function PhotoCreditBadge({
   source = "Unsplash",
   className = "",
 }: PhotoCreditBadgeProps) {
-  const label = author ? `Foto · ${author} · ${source}` : `Foto · ${source}`;
+  const label = author ? `Foto: ${author} (${source})` : `Foto: ${source}`;
 
   return (
     <span

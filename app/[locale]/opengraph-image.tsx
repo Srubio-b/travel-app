@@ -60,7 +60,9 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ loc
             letterSpacing: "-0.03em",
           }}
         >
-          {isEnglish ? "Journeys crafted to stay with you" : "Vive experiencias inolvidables"}
+          {isEnglish
+            ? "Thoughtful trips planned from Colombia"
+            : "Viajes pensados contigo, desde Colombia"}
         </div>
         <div
           style={{
@@ -86,7 +88,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ loc
           color: "rgba(255,255,255,0.75)",
         }}
       >
-        <div>Colombia · Nacional &amp; Internacional</div>
+        <div>Colombia, Nacional e Internacional</div>
         <div style={{ color: "#F6AD55", fontWeight: 700 }}>WhatsApp +57 318 370 0886</div>
       </div>
     </div>,

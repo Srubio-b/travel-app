@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCOP } from "@/lib/format/currency";
 import { computePaymentSummary } from "@/lib/payments/calculations";
-import { buildWhatsAppUrl } from "@/lib/config/site";
+import { AGENCY_RNT, buildWhatsAppUrl } from "@/lib/config/site";
 import { Link } from "@/lib/i18n/navigation";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { PageEntrance } from "@/components/shared/PageEntrance";
@@ -88,11 +88,8 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
       <PageEntrance>
         <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
           <div className="mb-8 space-y-2">
-            <p
-              data-enter="kicker"
-              className="text-xs font-semibold uppercase tracking-[0.16em] text-primary"
-            >
-              {t("headerEyebrow")}
+            <p data-enter="kicker" className="font-mono text-xs text-muted">
+              {t("headerEyebrow", { rnt: AGENCY_RNT })}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h1
@@ -150,7 +147,7 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
                       href={`/paquetes/${pkgInfo.slug}`}
                       className="text-xs font-semibold text-primary hover:underline"
                     >
-                      {t("packageLabel")}: {pkgInfo.title} →
+                      {t("packageLabel")}: {pkgInfo.title}
                     </Link>
                   </div>
                 ) : null}
@@ -172,7 +169,7 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
                       >
                         <div>
                           <p className="font-semibold text-fg">
-                            {formatCOP(payment.amount_cop)} · {kindLabel(payment.kind)}
+                            {formatCOP(payment.amount_cop)}, {kindLabel(payment.kind)}
                           </p>
                           <p className="font-mono text-xs text-fg-muted">
                             {payment.provider_reference}

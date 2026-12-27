@@ -61,24 +61,20 @@ export function Logo({
       </span>
 
       <span className="flex flex-col leading-none">
-        <span className="font-display text-[1.15rem] font-bold tracking-[0.14em]">
+        <span className="font-display text-[1.15rem] font-bold tracking-[0.08em]">
           L
-          <span
-            className={`mx-[1px] font-serif text-[1.3rem] font-normal italic ${
-              isLight ? "text-amber-300" : "text-primary"
-            }`}
-          >
+          <span className={`mx-[1px] font-bold ${isLight ? "text-amber-300" : "text-primary"}`}>
             &amp;
           </span>
           A
         </span>
         {!compact && (
           <span
-            className={`mt-1 hidden text-[9.5px] font-semibold uppercase tracking-[0.24em] sm:block ${
+            className={`mt-0.5 hidden text-[11px] font-medium tracking-normal sm:block ${
               isLight ? "text-white/75" : "text-muted"
             }`}
           >
-            Viajes &amp; Aventuras
+            Viajes y Aventuras
           </span>
         )}
       </span>
