@@ -159,7 +159,14 @@
     "emptyTitle": "New guides coming soon",
     "emptyBody": "While we publish new articles, message us on WhatsApp for tailored advice on budgets, seasons, and travel requirements.",
     "ctaTitle": "Ready to quote this destination?",
-    "ctaBody": "Message us on WhatsApp for live flight, hotel, and seasonal options matched to your budget."
+    "ctaBody": "Message us on WhatsApp for live flight, hotel, and seasonal options matched to your budget.",
+    "tocTitle": "In this guide",
+    "advisorTipLabel": "L&A advisor tip",
+    "updatedLabel": "Updated: {date}",
+    "exploreDestination": "Explore destination",
+    "sidebarCtaTitle": "Planning this trip?",
+    "sidebarCtaBody": "We'll quote flights, hotels, and transfers matched to your dates and budget.",
+    "moreGuidesTitle": "More travel guides"
   },
   "localeSwitcher": {
     "label": "Language",

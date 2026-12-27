@@ -159,7 +159,14 @@
     "emptyTitle": "Pronto publicaremos nuevas guías",
     "emptyBody": "Mientras preparamos nuevos artículos, escríbenos por WhatsApp y te asesoramos con requisitos, temporada ideal y presupuesto.",
     "ctaTitle": "¿Quieres cotizar este destino ahora?",
-    "ctaBody": "Escríbenos directo por WhatsApp y recibe opciones reales de vuelos, hoteles y fechas según tu presupuesto."
+    "ctaBody": "Escríbenos directo por WhatsApp y recibe opciones reales de vuelos, hoteles y fechas según tu presupuesto.",
+    "tocTitle": "En esta guía",
+    "advisorTipLabel": "Tip de asesor L&A",
+    "updatedLabel": "Actualizada: {date}",
+    "exploreDestination": "Explorar destino",
+    "sidebarCtaTitle": "¿Planeando este viaje?",
+    "sidebarCtaBody": "Te armamos cotización con vuelos, hotel y traslados según tus fechas y presupuesto.",
+    "moreGuidesTitle": "Otras guías que te pueden servir"
   },
   "localeSwitcher": {
     "label": "Idioma",
