@@ -56,8 +56,22 @@ export interface Destination {
 export type ActionResult<T = void> =
   { success: true; data?: T } | { success: false; error: string; field?: string };
 
-/** Alias for auth-specific actions that may return a confirmation message. */
-export type AuthResult = ActionResult<{ message?: string }>;
+/** Machine-readable error codes for auth UI guidance. */
+export type AuthErrorCode =
+  "email_exists" | "invalid_credentials" | "email_not_confirmed" | "validation";
+
+/** Structured success payload for auth actions (redirect/confirmation UX). */
+export type AuthSuccessData = {
+  message?: string;
+  redirectTo?: string;
+  email?: string;
+  requiresEmailConfirmation?: boolean;
+};
+
+/** Discriminated union for auth Server Actions with optional UX metadata. */
+export type AuthResult =
+  | { success: true; data?: AuthSuccessData }
+  | { success: false; error: string; field?: string; code?: AuthErrorCode };
 
 // ── Providers ──────────────────────────────────────────────
 

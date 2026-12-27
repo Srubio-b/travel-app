@@ -1,34 +1,96 @@
 "use client";
 
-import { Suspense, useActionState, useState } from "react";
+import { Suspense, useActionState, useEffect, useState } from "react";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { login } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
 import { Logo } from "@/components/shared/Logo";
 import { PageEntrance } from "@/components/shared/PageEntrance";
 import { PageTransition } from "@/components/transitions/PageTransition";
-import { IconArrowLeft, IconEye, IconEyeOff } from "@/components/shared/Icons";
+import { ProfileLoadingScreen } from "@/components/auth/ProfileLoadingScreen";
+import {
+  IconAlertCircle,
+  IconArrowLeft,
+  IconCheck,
+  IconEye,
+  IconEyeOff,
+  IconLoader,
+} from "@/components/shared/Icons";
 import { Link } from "@/lib/i18n/navigation";
 import { FALLBACK_IMAGES } from "@/lib/config/images";
 
 const initialState = { success: false, error: "" } as AuthResult;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function LoginForm() {
   const t = useTranslations("auth.login");
   const tAuth = useTranslations("auth");
   const locale = useLocale();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirect") || "";
+  const emailParam = searchParams.get("email") || "";
   const callbackErrorParam = searchParams.get("error");
 
   const [state, action, pending] = useActionState(login, initialState);
+  const [email, setEmail] = useState(emailParam);
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+
+  const isRedirecting = Boolean(state?.success && state.data?.redirectTo);
+  const serverField = state?.success === false ? state.field : undefined;
+  const emailHasError = Boolean(
+    fieldErrors.email || (serverField === "email" && state?.success === false && state.error),
+  );
+  const passwordHasError = Boolean(
+    fieldErrors.password || (serverField === "password" && state?.success === false && state.error),
+  );
+
+  useEffect(() => {
+    if (!state?.success || !state.data?.redirectTo) return;
+    const target = state.data.redirectTo;
+    window.dispatchEvent(new Event("la-auth-profile-updated"));
+    router.refresh();
+    const timer = window.setTimeout(() => {
+      router.push(target);
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [state, router]);
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    const nextErrors: { email?: string; password?: string } = {};
+    if (!EMAIL_REGEX.test(email.trim())) {
+      nextErrors.email = t("emailError");
+    }
+    if (!password) {
+      nextErrors.password = t("passwordError");
+    }
+
+    if (nextErrors.email || nextErrors.password) {
+      setFieldErrors(nextErrors);
+      e.preventDefault();
+      return;
+    }
+
+    setFieldErrors({});
+  }
 
   const registerHref = redirectParam
     ? `/auth/register?redirect=${encodeURIComponent(redirectParam)}`
     : "/auth/register";
+
+  if (isRedirecting) {
+    return (
+      <ProfileLoadingScreen
+        title={tAuth("loadingTitle")}
+        subtitle={tAuth("loadingProfile")}
+        badge={tAuth("loadingSubcopy")}
+      />
+    );
+  }
 
   return (
     <div className="w-full max-w-md space-y-8">
@@ -57,7 +119,7 @@ function LoginForm() {
         <h1 className="font-display text-3xl font-bold tracking-tight text-fg">{t("title")}</h1>
       </div>
 
-      <form action={action} className="space-y-5">
+      <form action={action} onSubmit={handleSubmit} noValidate className="space-y-5">
         <input type="hidden" name="redirect" value={redirectParam} />
         <input type="hidden" name="locale" value={locale} />
 
@@ -71,8 +133,23 @@ function LoginForm() {
             type="email"
             required
             autoComplete="email"
-            className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            }}
+            aria-invalid={emailHasError || undefined}
+            className={`w-full rounded-xl border bg-surface px-4 py-3 text-sm text-fg transition-colors focus:outline-none ${
+              emailHasError
+                ? "border-destructive bg-destructive-subtle/20 focus:border-destructive"
+                : "border-border focus:border-primary"
+            }`}
           />
+          {fieldErrors.email && (
+            <p className="mt-1.5 text-xs font-medium text-destructive" role="alert">
+              {fieldErrors.email}
+            </p>
+          )}
         </div>
 
         <div>
@@ -94,43 +171,80 @@ function LoginForm() {
               type={showPassword ? "text" : "password"}
               required
               autoComplete="current-password"
-              className="w-full rounded-xl border border-border bg-surface px-4 py-3 pr-11 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) {
+                  setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                }
+              }}
+              aria-invalid={passwordHasError || undefined}
+              className={`w-full rounded-xl border bg-surface px-4 py-3 pr-11 text-sm text-fg transition-colors focus:outline-none ${
+                passwordHasError
+                  ? "border-destructive bg-destructive-subtle/20 focus:border-destructive"
+                  : "border-border focus:border-primary"
+              }`}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? tAuth("hidePassword") : tAuth("showPassword")}
-              className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted transition-colors hover:text-fg"
+              className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted transition-all duration-150 hover:text-fg active:scale-95"
             >
               {showPassword ? <IconEyeOff className="h-4 w-4" /> : <IconEye className="h-4 w-4" />}
             </button>
           </div>
+          {fieldErrors.password && (
+            <p className="mt-1.5 text-xs font-medium text-destructive" role="alert">
+              {fieldErrors.password}
+            </p>
+          )}
         </div>
 
         {callbackErrorParam && !(state?.success === false && state.error) && (
           <div
             role="alert"
-            className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+            className="flex animate-[auth-shake_280ms_ease-in-out] items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
           >
-            {t("callbackError")}
+            <IconAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{t("callbackError")}</span>
           </div>
         )}
 
-        {state?.success === false && state.error && (
+        {state?.success === false && state.error && !fieldErrors.email && !fieldErrors.password && (
           <div
             role="alert"
-            className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+            className="flex animate-[auth-shake_280ms_ease-in-out] items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
           >
-            {state.error}
+            <IconAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{state.error}</span>
           </div>
         )}
 
         <button
           type="submit"
-          disabled={pending}
-          className="w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-deep disabled:opacity-50"
+          disabled={pending || isRedirecting}
+          className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-90 ${
+            isRedirecting
+              ? "bg-success text-white"
+              : pending
+                ? "bg-primary-deep text-primary-foreground"
+                : "bg-primary text-primary-foreground hover:bg-primary-deep active:bg-primary-deep"
+          }`}
         >
-          {pending ? `${t("submit")}…` : t("submit")}
+          {isRedirecting ? (
+            <>
+              <IconCheck className="h-4 w-4 shrink-0" />
+              <span>{t("successButton")}</span>
+            </>
+          ) : pending ? (
+            <>
+              <IconLoader className="h-4 w-4 shrink-0 animate-spin" />
+              <span>{t("submitting")}</span>
+            </>
+          ) : (
+            <span>{t("submit")}</span>
+          )}
         </button>
       </form>
 

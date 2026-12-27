@@ -1,12 +1,4 @@
-import type { ActionResult } from "@/types";
-
-/**
- * Auth operation result — a specialisation of `ActionResult` that can carry
- * a confirmation message on success (e.g. email verification pending).
- *
- * `field` is optional on errors and hints the form which input to highlight.
- */
-export type AuthResult = ActionResult<{ message?: string }>;
+export type { AuthResult, AuthErrorCode, AuthSuccessData } from "@/types";
 
 /**
  * Returns true only for safe same-origin relative redirect paths.

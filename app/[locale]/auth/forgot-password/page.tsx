@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useActionState } from "react";
+import { Suspense, useActionState, useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -9,7 +9,7 @@ import type { AuthResult } from "@/lib/auth/errors";
 import { Logo } from "@/components/shared/Logo";
 import { PageEntrance } from "@/components/shared/PageEntrance";
 import { PageTransition } from "@/components/transitions/PageTransition";
-import { IconArrowLeft, IconCheck } from "@/components/shared/Icons";
+import { IconAlertCircle, IconArrowLeft, IconCheck, IconLoader } from "@/components/shared/Icons";
 import { Link } from "@/lib/i18n/navigation";
 import { FALLBACK_IMAGES } from "@/lib/config/images";
 
@@ -21,6 +21,7 @@ function ForgotPasswordForm() {
   const searchParams = useSearchParams();
   const errorParam = searchParams.get("error");
   const [state, action, pending] = useActionState(requestPasswordReset, initialState);
+  const [email, setEmail] = useState("");
 
   return (
     <div className="w-full max-w-md space-y-8">
@@ -73,9 +74,10 @@ function ForgotPasswordForm() {
           {errorParam === "link_expired" && !(state?.success === false && state.error) && (
             <div
               role="alert"
-              className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+              className="flex animate-[auth-shake_280ms_ease-in-out] items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
             >
-              {t("linkExpiredError")}
+              <IconAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{t("linkExpiredError")}</span>
             </div>
           )}
 
@@ -89,6 +91,8 @@ function ForgotPasswordForm() {
               type="email"
               required
               autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-fg transition-colors focus:border-primary focus:outline-none"
             />
           </div>
@@ -96,18 +100,30 @@ function ForgotPasswordForm() {
           {state?.success === false && state.error && (
             <div
               role="alert"
-              className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+              className="flex animate-[auth-shake_280ms_ease-in-out] items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
             >
-              {state.error}
+              <IconAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{state.error}</span>
             </div>
           )}
 
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-deep disabled:opacity-50"
+            className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-90 ${
+              pending
+                ? "bg-primary-deep text-primary-foreground"
+                : "bg-primary text-primary-foreground hover:bg-primary-deep active:bg-primary-deep"
+            }`}
           >
-            {pending ? `${t("submit")}…` : t("submit")}
+            {pending ? (
+              <>
+                <IconLoader className="h-4 w-4 shrink-0 animate-spin" />
+                <span>{t("submitting")}</span>
+              </>
+            ) : (
+              <span>{t("submit")}</span>
+            )}
           </button>
         </form>
       )}

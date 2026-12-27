@@ -6,7 +6,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { updateProfile, uploadAvatar } from "@/app/actions/auth";
 import type { AuthResult } from "@/lib/auth/errors";
-import { IconCheck } from "@/components/shared/Icons";
+import { IconCheck, IconLoader } from "@/components/shared/Icons";
 
 const initialState = { success: false, error: "" } as AuthResult;
 
@@ -126,9 +126,16 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
           <button
             type="submit"
             disabled={avatarPending}
-            className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-deep disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-all duration-150 hover:bg-primary-deep active:scale-[0.98] active:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-80"
           >
-            {avatarPending ? `${t("avatarChange")}…` : t("avatarChange")}
+            {avatarPending ? (
+              <>
+                <IconLoader className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                <span>{t("uploadingAvatar")}</span>
+              </>
+            ) : (
+              <span>{t("avatarChange")}</span>
+            )}
           </button>
         )}
 
@@ -209,9 +216,16 @@ export function ProfileForm({ defaultName, defaultPhone, avatarUrl }: Props) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-deep disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all duration-150 hover:bg-primary-deep active:scale-[0.98] active:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-80"
         >
-          {pending ? `${t("save")}…` : t("save")}
+          {pending ? (
+            <>
+              <IconLoader className="h-4 w-4 shrink-0 animate-spin" />
+              <span>{t("saving")}</span>
+            </>
+          ) : (
+            <span>{t("save")}</span>
+          )}
         </button>
       </form>
     </div>

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { logout } from "@/app/actions/auth";
+import { IconLoader } from "@/components/shared/Icons";
 
 type UserMenuClientProps = {
   fullName: string | null;
@@ -228,9 +229,10 @@ export function UserMenuClient({
                     await logout();
                   });
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-primary-subtle hover:text-primary disabled:opacity-50"
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm transition-all duration-150 hover:bg-primary-subtle hover:text-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {item.label}
+                {isPending && <IconLoader className="h-3.5 w-3.5 shrink-0 animate-spin" />}
+                <span>{item.label}</span>
               </button>
             );
           })}

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import type { AuthResult } from "@/lib/auth/errors";
+import type { AuthErrorCode, AuthResult } from "@/lib/auth/errors";
 import { isSafeInternalRedirect, mapAuthError } from "@/lib/auth/errors";
 import { mapSupabaseError } from "@/lib/supabase/errors";
 import { validateImageMagicBytes, type SupportedImageFormat } from "@/lib/supabase/storage";
@@ -57,13 +57,17 @@ export async function login(_prev: AuthResult | null, formData: FormData): Promi
 
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
+    const field = issue?.path[0]?.toString();
     return {
       success: false,
+      code: "validation",
       error:
         locale === "en"
-          ? "Please enter a valid email and password."
+          ? field === "email"
+            ? "Please enter a valid email address."
+            : "Please enter your password."
           : (issue?.message ?? "Correo y contraseña son requeridos."),
-      field: issue?.path[0]?.toString(),
+      field,
     };
   }
 
@@ -74,21 +78,40 @@ export async function login(_prev: AuthResult | null, formData: FormData): Promi
   });
 
   if (error) {
+    const msg = error.message.toLowerCase();
+    const errCode = error.code?.toLowerCase() ?? "";
+    let code: AuthErrorCode | undefined;
+    if (msg.includes("email not confirmed") || errCode === "email_not_confirmed") {
+      code = "email_not_confirmed";
+    } else if (msg.includes("invalid login credentials") || errCode === "invalid_credentials") {
+      code = "invalid_credentials";
+    }
+
     return {
       success: false,
       error: mapAuthError(error, locale),
-      field: error.message.toLowerCase().includes("email") ? "email" : "password",
+      field: msg.includes("email") ? "email" : "password",
+      code,
     };
   }
 
   revalidatePath("/", "layout");
 
   const redirectTo = formData.get("redirect") as string | null;
-  if (isSafeInternalRedirect(redirectTo)) {
-    redirect(redirectTo);
-  }
+  const target = isSafeInternalRedirect(redirectTo) ? redirectTo : `/${locale}/mi-cuenta/perfil`;
 
-  redirect(`/${locale}`);
+  return {
+    success: true,
+    data: {
+      redirectTo: target,
+      email: parsed.data.email,
+      message: tMsg(
+        locale,
+        "¡Todo correcto! Cargando tu perfil...",
+        "All set! Loading your profile...",
+      ),
+    },
+  };
 }
 
 /* ──────────────────────────────────────────────
@@ -105,13 +128,19 @@ export async function register(_prev: AuthResult | null, formData: FormData): Pr
 
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
+    const field = issue?.path[0]?.toString();
     return {
       success: false,
+      code: "validation",
       error:
         locale === "en"
-          ? "Please check your registration details."
+          ? field === "full_name"
+            ? "Enter your full name (at least 2 characters)."
+            : field === "email"
+              ? "Please enter a valid email address."
+              : "Password must be at least 6 characters."
           : (issue?.message ?? "Datos de registro inválidos."),
-      field: issue?.path[0]?.toString(),
+      field,
     };
   }
 
@@ -133,6 +162,28 @@ export async function register(_prev: AuthResult | null, formData: FormData): Pr
     },
   });
 
+  const isDuplicateError = Boolean(
+    error &&
+    (error.code?.toLowerCase() === "user_already_exists" ||
+      error.message.toLowerCase().includes("already registered")),
+  );
+  const isSilentDuplicate = Boolean(
+    !error && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0,
+  );
+
+  if (isDuplicateError || isSilentDuplicate) {
+    return {
+      success: false,
+      field: "email",
+      code: "email_exists",
+      error: tMsg(
+        locale,
+        "Ya existe una cuenta registrada con este correo electrónico. Puedes iniciar sesión o recuperar tu contraseña.",
+        "An account is already registered with this email. You can sign in or reset your password.",
+      ),
+    };
+  }
+
   if (error) {
     return {
       success: false,
@@ -147,16 +198,31 @@ export async function register(_prev: AuthResult | null, formData: FormData): Pr
     return {
       success: true,
       data: {
+        email: parsed.data.email,
+        requiresEmailConfirmation: true,
         message: tMsg(
           locale,
-          "Revisa tu correo electrónico para confirmar la cuenta.",
-          "Check your email to confirm your account.",
+          "¡Cuenta creada correctamente! Revisa tu correo para confirmarla.",
+          "Account created successfully! Check your email to confirm it.",
         ),
       },
     };
   }
 
-  redirect(isSafeInternalRedirect(redirectTo) ? redirectTo : `/${locale}`);
+  const target = isSafeInternalRedirect(redirectTo) ? redirectTo : `/${locale}/mi-cuenta/perfil`;
+  return {
+    success: true,
+    data: {
+      redirectTo: target,
+      email: parsed.data.email,
+      requiresEmailConfirmation: false,
+      message: tMsg(
+        locale,
+        "¡Cuenta creada correctamente! Cargando tu perfil...",
+        "Account created successfully! Loading your profile...",
+      ),
+    },
+  };
 }
 
 /* ──────────────────────────────────────────────

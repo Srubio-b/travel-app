@@ -8,7 +8,14 @@ import type { AuthResult } from "@/lib/auth/errors";
 import { Logo } from "@/components/shared/Logo";
 import { PageEntrance } from "@/components/shared/PageEntrance";
 import { PageTransition } from "@/components/transitions/PageTransition";
-import { IconArrowLeft, IconCheck, IconEye, IconEyeOff } from "@/components/shared/Icons";
+import {
+  IconAlertCircle,
+  IconArrowLeft,
+  IconCheck,
+  IconEye,
+  IconEyeOff,
+  IconLoader,
+} from "@/components/shared/Icons";
 import { Link } from "@/lib/i18n/navigation";
 import { FALLBACK_IMAGES } from "@/lib/config/images";
 
@@ -145,7 +152,7 @@ export default function ResetPasswordPage() {
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? tAuth("hidePassword") : tAuth("showPassword")}
-                      className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted transition-colors hover:text-fg"
+                      className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted transition-all duration-150 hover:text-fg active:scale-95"
                     >
                       {showPassword ? (
                         <IconEyeOff className="h-4 w-4" />
@@ -178,9 +185,10 @@ export default function ResetPasswordPage() {
                 {clientError && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+                    className="flex animate-[auth-shake_280ms_ease-in-out] items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
                   >
-                    {clientError}
+                    <IconAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{clientError}</span>
                   </div>
                 )}
 
@@ -188,9 +196,10 @@ export default function ResetPasswordPage() {
                   <div className="space-y-2">
                     <div
                       role="alert"
-                      className="rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
+                      className="flex animate-[auth-shake_280ms_ease-in-out] items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive-subtle px-4 py-3 text-sm font-medium text-destructive"
                     >
-                      {state.error}
+                      <IconAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{state.error}</span>
                     </div>
                     <p className="text-center text-sm text-muted">
                       <Link
@@ -206,9 +215,20 @@ export default function ResetPasswordPage() {
                 <button
                   type="submit"
                   disabled={pending}
-                  className="w-full rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-deep disabled:opacity-50"
+                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-90 ${
+                    pending
+                      ? "bg-primary-deep text-primary-foreground"
+                      : "bg-primary text-primary-foreground hover:bg-primary-deep active:bg-primary-deep"
+                  }`}
                 >
-                  {pending ? `${t("submit")}…` : t("submit")}
+                  {pending ? (
+                    <>
+                      <IconLoader className="h-4 w-4 shrink-0 animate-spin" />
+                      <span>{t("submitting")}</span>
+                    </>
+                  ) : (
+                    <span>{t("submit")}</span>
+                  )}
                 </button>
               </form>
             )}
