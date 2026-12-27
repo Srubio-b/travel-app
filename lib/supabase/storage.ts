@@ -55,6 +55,33 @@ export async function validateImageMagicBytes(file: File): Promise<SupportedImag
   return null;
 }
 
+const EXT_TO_MIME: Record<SupportedImageFormat, string> = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+
+function assertSafeStoragePath(filePath: string): void {
+  if (
+    !filePath ||
+    filePath.startsWith("/") ||
+    filePath.includes("..") ||
+    filePath.includes("\\") ||
+    filePath.includes("\0")
+  ) {
+    throw new Error("Invalid storage path.");
+  }
+}
+
+function resolveImageMimeAndExt(pathOrName: string): { ext: SupportedImageFormat; mime: string } {
+  const rawExt = pathOrName.split(".").pop()?.toLowerCase() ?? "jpg";
+  if (rawExt === "png" || rawExt === "webp" || rawExt === "gif") {
+    return { ext: rawExt, mime: EXT_TO_MIME[rawExt] };
+  }
+  return { ext: "jpg", mime: EXT_TO_MIME.jpg };
+}
+
 /**
  * Uploads a file to the specified Storage bucket using the admin client
  * (service_role — bypasses RLS).
@@ -62,12 +89,13 @@ export async function validateImageMagicBytes(file: File): Promise<SupportedImag
 export async function uploadImage(bucket: string, file: File, path?: string): Promise<string> {
   const supabase = createAdminClient();
 
-  const fileExt = file.name.split(".").pop() ?? "jpg";
-  const filePath = path ?? `${crypto.randomUUID()}.${fileExt}`;
+  const { ext, mime } = resolveImageMimeAndExt(path ?? file.name);
+  const filePath = path ?? `${crypto.randomUUID()}.${ext}`;
+  assertSafeStoragePath(filePath);
 
   const { error: uploadError } = await supabase.storage
     .from(bucket)
-    .upload(filePath, file, { upsert: true, contentType: file.type });
+    .upload(filePath, file, { upsert: true, contentType: mime });
 
   if (uploadError) {
     throw new Error(uploadError.message);
@@ -93,6 +121,9 @@ export function getPublicUrl(bucket: string, path: string): string {
  * Moves an object within the same Storage bucket.
  */
 export async function moveImage(bucket: string, fromPath: string, toPath: string): Promise<string> {
+  assertSafeStoragePath(fromPath);
+  assertSafeStoragePath(toPath);
+
   const supabase = createAdminClient();
 
   const { error } = await supabase.storage.from(bucket).move(fromPath, toPath);
@@ -111,6 +142,8 @@ export async function deleteImage(bucket: string, path: string): Promise<void> {
   if (!path || path.startsWith("http://") || path.startsWith("https://")) {
     return;
   }
+
+  assertSafeStoragePath(path);
 
   const supabase = createAdminClient();
 

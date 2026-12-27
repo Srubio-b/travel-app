@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { getUserRole } from "@/lib/auth/utils";
 import { createIpRateLimiter } from "@/lib/security/rate-limit";
+import { readJsonBodyWithLimit, verifySameOrigin } from "@/lib/security/http";
 import { wompiCheckoutRequestSchema } from "@/lib/validation/schemas";
 import { computePaymentSummary, copToCents } from "@/lib/payments/calculations";
 import {
@@ -13,21 +16,29 @@ import { formatCOP } from "@/lib/format/currency";
 import { logQueryError } from "@/lib/logger";
 
 const limiter = createIpRateLimiter(60_000, 20);
+const MAX_PENDING_WOMPI_PAYMENTS = 10;
+const REUSE_PENDING_WINDOW_MS = 15 * 60_000;
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
   const ip = limiter.getClientIp(request.headers);
-  if (limiter.isLimited(ip)) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  const rate = limiter.check(ip);
+  if (rate.limited) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  const bodyResult = await readJsonBodyWithLimit(request, 8_192);
+  if (!bodyResult.ok) {
+    return NextResponse.json({ error: bodyResult.error }, { status: bodyResult.status });
   }
 
-  const parsed = wompiCheckoutRequestSchema.safeParse(body);
+  const parsed = wompiCheckoutRequestSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
   }
@@ -40,7 +51,7 @@ export async function POST(request: NextRequest) {
     const { data: booking, error } = await adminClient
       .from("bookings")
       .select(
-        "id, booking_code, client_name, client_email, total_cop, deposit_cop, amount_paid_cop, status, travel_packages(title)",
+        "id, booking_code, user_id, client_name, client_email, total_cop, deposit_cop, amount_paid_cop, status, travel_packages(title)",
       )
       .eq("booking_code", normalizedCode)
       .is("deleted_at", null)
@@ -91,25 +102,65 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const referenceSuffix = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
-    const providerReference = `${booking.booking_code}-${kind.toUpperCase()}-${referenceSuffix}`;
-    const amountInCents = copToCents(amountCop);
-
-    const { error: insertErr } = await adminClient.from("payments").insert({
-      booking_id: booking.id,
-      provider: "wompi",
-      provider_reference: providerReference,
-      kind,
-      amount_cop: amountCop,
-      currency: "COP",
-      status: "pending",
-    });
-
-    if (insertErr) {
-      logQueryError("api/payments/wompi/checkout:insertPayment", insertErr);
-      return NextResponse.json({ error: "Could not initialize payment" }, { status: 500 });
+    // Only expose customer PII to Wompi prefill fields for authorized owner/admin callers
+    let includeCustomerPii = false;
+    try {
+      const userClient = await createClient();
+      const { user, role } = await getUserRole(userClient);
+      includeCustomerPii = Boolean(user && (role === "admin" || user.id === booking.user_id));
+    } catch {
+      includeCustomerPii = false;
     }
 
+    // Reuse recent pending payment attempt or cap pending floods
+    const { data: pendingPayments } = await adminClient
+      .from("payments")
+      .select("provider_reference, kind, amount_cop, created_at")
+      .eq("booking_id", booking.id)
+      .eq("provider", "wompi")
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+
+    const pendingList = pendingPayments ?? [];
+    const reusableCutoff = Date.now() - REUSE_PENDING_WINDOW_MS;
+    const reusable = pendingList.find(
+      (p) =>
+        p.kind === kind &&
+        p.amount_cop === amountCop &&
+        new Date(p.created_at).getTime() >= reusableCutoff,
+    );
+
+    let providerReference: string;
+    if (reusable) {
+      providerReference = reusable.provider_reference;
+    } else {
+      if (pendingList.length >= MAX_PENDING_WOMPI_PAYMENTS) {
+        return NextResponse.json(
+          { error: "Too many pending payment attempts" },
+          { status: 429, headers: { "Retry-After": "300" } },
+        );
+      }
+
+      const referenceSuffix = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+      providerReference = `${booking.booking_code}-${kind.toUpperCase()}-${referenceSuffix}`;
+
+      const { error: insertErr } = await adminClient.from("payments").insert({
+        booking_id: booking.id,
+        provider: "wompi",
+        provider_reference: providerReference,
+        kind,
+        amount_cop: amountCop,
+        currency: "COP",
+        status: "pending",
+      });
+
+      if (insertErr) {
+        logQueryError("api/payments/wompi/checkout:insertPayment", insertErr);
+        return NextResponse.json({ error: "Could not initialize payment" }, { status: 500 });
+      }
+    }
+
+    const amountInCents = copToCents(amountCop);
     const integritySignature = buildWompiIntegritySignature({
       reference: providerReference,
       amountInCents,
@@ -131,8 +182,12 @@ export async function POST(request: NextRequest) {
         reference: providerReference,
         "signature:integrity": integritySignature,
         "redirect-url": redirectUrl,
-        "customer-data:email": booking.client_email,
-        "customer-data:full-name": booking.client_name,
+        ...(includeCustomerPii
+          ? {
+              "customer-data:email": booking.client_email,
+              "customer-data:full-name": booking.client_name,
+            }
+          : {}),
       },
     });
   } catch (err) {

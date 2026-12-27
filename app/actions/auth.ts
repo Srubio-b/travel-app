@@ -3,11 +3,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { AuthErrorCode, AuthResult } from "@/lib/auth/errors";
 import { isSafeInternalRedirect, mapAuthError } from "@/lib/auth/errors";
 import { mapSupabaseError } from "@/lib/supabase/errors";
 import { validateImageMagicBytes, type SupportedImageFormat } from "@/lib/supabase/storage";
+import { createIpRateLimiter } from "@/lib/security/rate-limit";
 import { logQueryError } from "@/lib/logger";
 import { SITE_URL } from "@/lib/config/site";
 import {
@@ -40,8 +41,20 @@ async function resolveLocale(formData?: FormData): Promise<"es" | "en"> {
   return fromCookie === "en" ? "en" : "es";
 }
 
+const loginIpLimiter = createIpRateLimiter(5 * 60_000, 12);
+const loginEmailLimiter = createIpRateLimiter(10 * 60_000, 8);
+const registerIpLimiter = createIpRateLimiter(10 * 60_000, 6);
+const resetIpLimiter = createIpRateLimiter(15 * 60_000, 6);
+const resetEmailLimiter = createIpRateLimiter(15 * 60_000, 4);
+const avatarUserLimiter = createIpRateLimiter(10 * 60_000, 10);
+
 function tMsg(locale: string, es: string, en: string): string {
   return locale === "en" ? en : es;
+}
+
+async function getRequestClientIp(): Promise<string> {
+  const hdrs = await headers();
+  return loginIpLimiter.getClientIp(hdrs);
 }
 
 /* ──────────────────────────────────────────────
@@ -50,6 +63,18 @@ function tMsg(locale: string, es: string, en: string): string {
 
 export async function login(_prev: AuthResult | null, formData: FormData): Promise<AuthResult> {
   const locale = await resolveLocale(formData);
+  const ip = await getRequestClientIp();
+  if (loginIpLimiter.isLimited(ip)) {
+    return {
+      success: false,
+      error: tMsg(
+        locale,
+        "Demasiados intentos. Espera unos minutos e intenta de nuevo.",
+        "Too many attempts. Please wait a few minutes and try again.",
+      ),
+    };
+  }
+
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -68,6 +93,17 @@ export async function login(_prev: AuthResult | null, formData: FormData): Promi
             : "Please enter your password."
           : (issue?.message ?? "Correo y contraseña son requeridos."),
       field,
+    };
+  }
+
+  if (loginEmailLimiter.isLimited(parsed.data.email.toLowerCase())) {
+    return {
+      success: false,
+      error: tMsg(
+        locale,
+        "Demasiados intentos para este correo. Espera unos minutos e intenta de nuevo.",
+        "Too many attempts for this email. Please wait a few minutes and try again.",
+      ),
     };
   }
 
@@ -120,6 +156,18 @@ export async function login(_prev: AuthResult | null, formData: FormData): Promi
 
 export async function register(_prev: AuthResult | null, formData: FormData): Promise<AuthResult> {
   const locale = await resolveLocale(formData);
+  const ip = await getRequestClientIp();
+  if (registerIpLimiter.isLimited(ip)) {
+    return {
+      success: false,
+      error: tMsg(
+        locale,
+        "Demasiados intentos de registro. Espera unos minutos e intenta de nuevo.",
+        "Too many registration attempts. Please wait a few minutes and try again.",
+      ),
+    };
+  }
+
   const parsed = registerSchema.safeParse({
     full_name: formData.get("full_name"),
     email: formData.get("email"),
@@ -234,6 +282,18 @@ export async function requestPasswordReset(
   formData: FormData,
 ): Promise<AuthResult> {
   const locale = await resolveLocale(formData);
+  const ip = await getRequestClientIp();
+  if (resetIpLimiter.isLimited(ip)) {
+    return {
+      success: false,
+      error: tMsg(
+        locale,
+        "Demasiadas solicitudes de recuperación. Espera unos minutos e intenta de nuevo.",
+        "Too many reset requests. Please wait a few minutes and try again.",
+      ),
+    };
+  }
+
   const parsed = forgotPasswordSchema.safeParse({
     email: formData.get("email"),
   });
@@ -246,6 +306,17 @@ export async function requestPasswordReset(
           ? "Please enter a valid email address."
           : (parsed.error.issues[0]?.message ?? "Correo inválido."),
       field: "email",
+    };
+  }
+
+  if (resetEmailLimiter.isLimited(parsed.data.email.toLowerCase())) {
+    return {
+      success: false,
+      error: tMsg(
+        locale,
+        "Demasiadas solicitudes para este correo. Espera unos minutos e intenta de nuevo.",
+        "Too many requests for this email. Please wait a few minutes and try again.",
+      ),
     };
   }
 
@@ -422,6 +493,17 @@ export async function uploadAvatar(
     return {
       success: false,
       error: tMsg(locale, "Debes iniciar sesión.", "You must be signed in."),
+    };
+  }
+
+  if (avatarUserLimiter.isLimited(user.id)) {
+    return {
+      success: false,
+      error: tMsg(
+        locale,
+        "Demasiadas actualizaciones de foto. Espera unos minutos.",
+        "Too many photo updates. Please wait a few minutes.",
+      ),
     };
   }
 

@@ -8,6 +8,7 @@ import {
 } from "@/lib/config/site";
 import { formatCOP } from "@/lib/format/currency";
 import { logQueryError } from "@/lib/logger";
+import { stripHeaderNewlines } from "@/lib/security/http";
 
 function escapeHtml(value: string): string {
   return value
@@ -47,9 +48,12 @@ export async function sendBookingReceiptEmail(
   const isEn = input.locale === "en";
   const bookingUrl = `${SITE_URL}/${isEn ? "en" : "es"}/reservar/${encodeURIComponent(input.bookingCode)}`;
 
-  const subject = isEn
-    ? `Payment receipt · Booking ${input.bookingCode} (${AGENCY_NAME})`
-    : `Comprobante de pago · Reserva ${input.bookingCode} (${AGENCY_NAME})`;
+  const safeTo = stripHeaderNewlines(input.to);
+  const subject = stripHeaderNewlines(
+    isEn
+      ? `Payment receipt · Booking ${input.bookingCode} (${AGENCY_NAME})`
+      : `Comprobante de pago · Reserva ${input.bookingCode} (${AGENCY_NAME})`,
+  );
 
   const html = `
   <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #161614; background: #fafaf7; border: 1px solid #e6e4de; border-radius: 12px;">
@@ -84,7 +88,7 @@ export async function sendBookingReceiptEmail(
       },
       body: JSON.stringify({
         from: fromAddress,
-        to: [input.to],
+        to: [safeTo],
         subject,
         html,
       }),

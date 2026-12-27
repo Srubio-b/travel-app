@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { getUserRole } from "@/lib/auth/utils";
 import { formatCOP } from "@/lib/format/currency";
 import { computePaymentSummary } from "@/lib/payments/calculations";
 import { AGENCY_RNT, buildWhatsAppUrl } from "@/lib/config/site";
@@ -28,6 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+function maskClientName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "Viajero";
+  if (parts.length === 1) return parts[0]!;
+  return `${parts[0]} ${parts[1]!.charAt(0).toUpperCase()}.`;
+}
+
 export default async function PublicBookingPage({ params, searchParams }: Props) {
   const { locale, code } = await params;
   const { wompi } = await searchParams;
@@ -39,7 +48,7 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
   const { data: booking, error } = await adminClient
     .from("bookings")
     .select(
-      "id, booking_code, package_id, client_name, travelers_count, travel_date, total_cop, deposit_cop, amount_paid_cop, status, travel_packages(title, slug, duration_days)",
+      "id, booking_code, user_id, package_id, client_name, travelers_count, travel_date, total_cop, deposit_cop, amount_paid_cop, status, travel_packages(title, slug, duration_days)",
     )
     .eq("booking_code", normalizedCode)
     .is("deleted_at", null)
@@ -48,6 +57,19 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
   if (error || !booking) {
     notFound();
   }
+
+  // Only show full legal client name to the authenticated booking owner or an admin
+  let canViewFullName = false;
+  try {
+    const userClient = await createClient();
+    const { user, role } = await getUserRole(userClient);
+    canViewFullName = Boolean(user && (role === "admin" || user.id === booking.user_id));
+  } catch {
+    canViewFullName = false;
+  }
+  const displayClientName = canViewFullName
+    ? booking.client_name
+    : maskClientName(booking.client_name);
 
   // Only select non-sensitive payment summary fields
   const { data: payments } = await adminClient
@@ -121,21 +143,21 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
               <section className="rounded-2xl border border-border bg-surface p-6">
                 <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-xs text-fg-muted">{t("codeLabel")}</dt>
+                    <dt className="text-xs text-muted">{t("codeLabel")}</dt>
                     <dd className="mt-0.5 font-mono font-semibold text-fg">
                       {booking.booking_code}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-fg-muted">{t("clientLabel")}</dt>
-                    <dd className="mt-0.5 font-medium text-fg">{booking.client_name}</dd>
+                    <dt className="text-xs text-muted">{t("clientLabel")}</dt>
+                    <dd className="mt-0.5 font-medium text-fg">{displayClientName}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-fg-muted">{t("travelersLabel")}</dt>
+                    <dt className="text-xs text-muted">{t("travelersLabel")}</dt>
                     <dd className="mt-0.5 font-medium text-fg">{booking.travelers_count}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-fg-muted">{t("travelDateLabel")}</dt>
+                    <dt className="text-xs text-muted">{t("travelDateLabel")}</dt>
                     <dd className="mt-0.5 font-medium text-fg">
                       {booking.travel_date ?? t("travelDateFlexible")}
                     </dd>
@@ -159,7 +181,7 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
                   {t("paymentsTitle")}
                 </h2>
                 {!payments || payments.length === 0 ? (
-                  <p className="text-sm text-fg-muted">{t("paymentsEmpty")}</p>
+                  <p className="text-sm text-muted">{t("paymentsEmpty")}</p>
                 ) : (
                   <div className="space-y-2.5">
                     {payments.map((payment) => (
@@ -171,7 +193,7 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
                           <p className="font-semibold text-fg">
                             {formatCOP(payment.amount_cop)}, {kindLabel(payment.kind)}
                           </p>
-                          <p className="font-mono text-xs text-fg-muted">
+                          <p className="font-mono text-xs text-muted">
                             {payment.provider_reference}
                           </p>
                         </div>
@@ -200,19 +222,19 @@ export default async function PublicBookingPage({ params, searchParams }: Props)
 
                 <dl className="space-y-3 border-b border-border pb-5 text-sm">
                   <div className="flex items-center justify-between">
-                    <dt className="text-fg-muted">{t("totalLabel")}</dt>
+                    <dt className="text-muted">{t("totalLabel")}</dt>
                     <dd className="font-semibold tabular-nums text-fg">
                       {formatCOP(summary.totalCop)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-fg-muted">{t("depositLabel")}</dt>
+                    <dt className="text-muted">{t("depositLabel")}</dt>
                     <dd className="font-medium tabular-nums text-fg">
                       {formatCOP(summary.depositCop)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-fg-muted">{t("paidLabel")}</dt>
+                    <dt className="text-muted">{t("paidLabel")}</dt>
                     <dd className="font-semibold tabular-nums text-success">
                       {formatCOP(summary.amountPaidCop)}
                     </dd>

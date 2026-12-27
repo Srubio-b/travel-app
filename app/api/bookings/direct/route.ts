@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { createIpRateLimiter } from "@/lib/security/rate-limit";
+import { readJsonBodyWithLimit, verifySameOrigin } from "@/lib/security/http";
 import { directBookingSchema } from "@/lib/validation/schemas";
 import { computeDepositCop, generateBookingCode } from "@/lib/payments/calculations";
 import { logQueryError } from "@/lib/logger";
@@ -9,19 +10,25 @@ import { logQueryError } from "@/lib/logger";
 const limiter = createIpRateLimiter(60_000, 10);
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
   const ip = limiter.getClientIp(request.headers);
-  if (limiter.isLimited(ip)) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  const rate = limiter.check(ip);
+  if (rate.limited) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  const bodyResult = await readJsonBodyWithLimit(request, 16_384);
+  if (!bodyResult.ok) {
+    return NextResponse.json({ error: bodyResult.error }, { status: bodyResult.status });
   }
 
-  const parsed = directBookingSchema.safeParse(body);
+  const parsed = directBookingSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Datos de reserva inválidos." },
@@ -70,7 +77,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check logged-in user or matching profile email
+    // Only link booking to user_id when caller is genuinely authenticated
     let linkedUserId: string | null = null;
     try {
       const userClient = await createClient();
@@ -80,16 +87,6 @@ export async function POST(request: NextRequest) {
       linkedUserId = user?.id ?? null;
     } catch {
       linkedUserId = null;
-    }
-
-    if (!linkedUserId) {
-      const { data: profileMatch } = await adminClient
-        .from("profiles")
-        .select("id")
-        .ilike("email", input.client_email)
-        .is("deleted_at", null)
-        .maybeSingle();
-      linkedUserId = profileMatch?.id ?? null;
     }
 
     // Atomic seat reservation via SECURITY DEFINER RPC
@@ -144,14 +141,23 @@ export async function POST(request: NextRequest) {
     }
 
     if (!bookingCode) {
-      // Roll back seats cleanly
-      await adminClient
+      // Roll back seats safely using the latest booked_seats value
+      const { data: latestDep } = await adminClient
         .from("package_departures")
-        .update({
-          booked_seats: Math.max(0, departure.booked_seats),
-          status: "open",
-        })
-        .eq("id", departure.id);
+        .select("booked_seats, total_seats")
+        .eq("id", departure.id)
+        .maybeSingle();
+
+      if (latestDep) {
+        const nextBooked = Math.max(0, latestDep.booked_seats - input.travelers_count);
+        await adminClient
+          .from("package_departures")
+          .update({
+            booked_seats: nextBooked,
+            status: nextBooked < latestDep.total_seats ? "open" : "full",
+          })
+          .eq("id", departure.id);
+      }
 
       return NextResponse.json({ error: "No se pudo generar la reserva." }, { status: 500 });
     }

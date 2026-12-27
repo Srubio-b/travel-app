@@ -50,12 +50,20 @@ export interface WompiWebhookPayload {
   };
 }
 
+const FORBIDDEN_PATH_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function getNestedValue(obj: Record<string, unknown>, dotPath: string): string {
   const parts = dotPath.split(".");
   let current: unknown = obj;
 
   for (const part of parts) {
+    if (!part || FORBIDDEN_PATH_KEYS.has(part)) {
+      return "";
+    }
     if (current === null || typeof current !== "object") {
+      return "";
+    }
+    if (!Object.prototype.hasOwnProperty.call(current, part)) {
       return "";
     }
     current = (current as Record<string, unknown>)[part];
@@ -82,6 +90,8 @@ export function verifyWompiWebhookSignature(
   if (
     !Array.isArray(properties) ||
     properties.length === 0 ||
+    properties.length > 20 ||
+    properties.some((prop) => typeof prop !== "string" || prop.length === 0 || prop.length > 100) ||
     !bodyChecksum ||
     !timestamp ||
     !payload.data

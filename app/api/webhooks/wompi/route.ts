@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createIpRateLimiter } from "@/lib/security/rate-limit";
+import { readJsonBodyWithLimit } from "@/lib/security/http";
 import { centsToCop } from "@/lib/payments/calculations";
 import { applyApprovedPayment } from "@/lib/payments/booking-fulfillment";
 import {
@@ -10,18 +12,29 @@ import {
 } from "@/lib/payments/wompi";
 import { logQueryError } from "@/lib/logger";
 
+const limiter = createIpRateLimiter(60_000, 60);
+
 export async function POST(request: NextRequest) {
+  const ip = limiter.getClientIp(request.headers);
+  const rate = limiter.check(ip);
+  if (rate.limited) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
+  }
+
   const wompi = getWompiConfig();
   if (!wompi.eventsSecret) {
     return NextResponse.json({ error: "Wompi webhook is not configured" }, { status: 503 });
   }
 
-  let payload: WompiWebhookPayload;
-  try {
-    payload = (await request.json()) as WompiWebhookPayload;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  const bodyResult = await readJsonBodyWithLimit(request, 262_144);
+  if (!bodyResult.ok) {
+    return NextResponse.json({ error: bodyResult.error }, { status: bodyResult.status });
   }
+
+  const payload = bodyResult.data as WompiWebhookPayload;
 
   const headerChecksum = request.headers.get("x-event-checksum");
   const isValid = verifyWompiWebhookSignature(payload, headerChecksum, wompi.eventsSecret);

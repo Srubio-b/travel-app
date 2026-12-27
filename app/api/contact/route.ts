@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createIpRateLimiter } from "@/lib/security/rate-limit";
+import { readJsonBodyWithLimit, stripHeaderNewlines, verifySameOrigin } from "@/lib/security/http";
 import { contactInquirySchema } from "@/lib/validation/schemas";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AGENCY_EMAIL, AGENCY_NAME, buildWhatsAppUrl } from "@/lib/config/site";
@@ -48,6 +49,9 @@ async function sendOptionalEmailNotification(params: {
     </div>
   `;
 
+  const safeName = stripHeaderNewlines(params.name);
+  const safeEmail = params.email ? stripHeaderNewlines(params.email) : undefined;
+
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -58,8 +62,8 @@ async function sendOptionalEmailNotification(params: {
       body: JSON.stringify({
         from: fromAddress,
         to: [AGENCY_EMAIL],
-        ...(params.email ? { reply_to: params.email } : {}),
-        subject: `Nueva consulta web: ${params.name}`,
+        ...(safeEmail ? { reply_to: safeEmail } : {}),
+        subject: `Nueva consulta web: ${safeName}`,
         html,
       }),
     });
@@ -74,19 +78,25 @@ async function sendOptionalEmailNotification(params: {
 }
 
 export async function POST(request: NextRequest) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
+  }
+
   const ip = limiter.getClientIp(request.headers);
-  if (limiter.isLimited(ip)) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  const rate = limiter.check(ip);
+  if (rate.limited) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  const bodyResult = await readJsonBodyWithLimit(request, 16_384);
+  if (!bodyResult.ok) {
+    return NextResponse.json({ error: bodyResult.error }, { status: bodyResult.status });
   }
 
-  const parsed = contactInquirySchema.safeParse(body);
+  const parsed = contactInquirySchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid contact inquiry", fields: parsed.error.flatten().fieldErrors },

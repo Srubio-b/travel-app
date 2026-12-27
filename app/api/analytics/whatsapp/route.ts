@@ -1,51 +1,32 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createIpRateLimiter } from "@/lib/security/rate-limit";
+import { readJsonBodyWithLimit, verifySameOrigin } from "@/lib/security/http";
 import { whatsappEventSchema } from "@/lib/validation/schemas";
 import { logQueryError } from "@/lib/logger";
 
-const RATE_WINDOW_MS = 60_000;
-const RATE_MAX_REQUESTS = 30;
-const ipHits = new Map<string, number[]>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (ipHits.get(ip) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
-
-  if (recent.length >= RATE_MAX_REQUESTS) {
-    ipHits.set(ip, recent);
-    return true;
-  }
-
-  recent.push(now);
-  ipHits.set(ip, recent);
-
-  if (ipHits.size > 500) {
-    for (const [key, timestamps] of ipHits) {
-      if (timestamps.every((ts) => now - ts >= RATE_WINDOW_MS)) {
-        ipHits.delete(key);
-      }
-    }
-  }
-
-  return false;
-}
+const limiter = createIpRateLimiter(60_000, 30);
 
 export async function POST(request: NextRequest) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const ip = forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
-
-  if (isRateLimited(ip)) {
-    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin" }, { status: 403 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  const ip = limiter.getClientIp(request.headers);
+  const rate = limiter.check(ip);
+  if (rate.limited) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } },
+    );
   }
 
-  const parsed = whatsappEventSchema.safeParse(body);
+  const bodyResult = await readJsonBodyWithLimit(request, 8_192);
+  if (!bodyResult.ok) {
+    return NextResponse.json({ error: bodyResult.error }, { status: bodyResult.status });
+  }
+
+  const parsed = whatsappEventSchema.safeParse(bodyResult.data);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid event payload" }, { status: 400 });
   }

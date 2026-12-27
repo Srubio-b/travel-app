@@ -5,7 +5,7 @@ export const DEFAULT_DEPOSIT_RATIO = 0.3;
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export function generateBookingCode(): string {
-  const bytes = new Uint8Array(6);
+  const bytes = new Uint8Array(8);
   crypto.getRandomValues(bytes);
   let suffix = "";
   for (const byte of bytes) {
