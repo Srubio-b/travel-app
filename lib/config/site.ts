@@ -7,13 +7,17 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://laviajesyav
 export const AGENCY_NAME = "L&A Viajes y Aventuras";
 export const AGENCY_PHONE_DISPLAY = "+57 318 370 0886";
 export const AGENCY_RNT = process.env.NEXT_PUBLIC_AGENCY_RNT ?? "RNT en actualización";
-export const AGENCY_EMAIL =
-  process.env.NEXT_PUBLIC_AGENCY_EMAIL ?? "contacto@laviajesyaventuras.com";
-export const GOOGLE_REVIEWS_URL = process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL ?? "";
-export const SOCIAL_URLS = [
-  process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "",
-  process.env.NEXT_PUBLIC_FACEBOOK_URL ?? "",
-].filter(Boolean);
+export const AGENCY_EMAIL = process.env.NEXT_PUBLIC_AGENCY_EMAIL ?? "laviajesyaventuras@gmail.com";
+export const GOOGLE_REVIEWS_URL =
+  process.env.NEXT_PUBLIC_GOOGLE_REVIEWS_URL ??
+  "https://www.google.com/maps/place/L%26A+Viajes+y+Aventuras/@6.3292932,-75.5661804,17z/data=!4m8!3m7!1s0x8e442f886d282617:0x9a77c2678cc92421!8m2!3d6.3292879!4d-75.5636055!9m1!1b1!16s%2Fg%2F11f8htpyy9";
+export const INSTAGRAM_URL =
+  process.env.NEXT_PUBLIC_INSTAGRAM_URL ?? "https://www.instagram.com/laviajesyaventuras/";
+export const FACEBOOK_URL =
+  process.env.NEXT_PUBLIC_FACEBOOK_URL ?? "https://www.facebook.com/laaventuras/";
+export const TIKTOK_URL =
+  process.env.NEXT_PUBLIC_TIKTOK_URL ?? "https://www.tiktok.com/@laviajesyaventuras";
+export const SOCIAL_URLS = [INSTAGRAM_URL, FACEBOOK_URL, TIKTOK_URL].filter(Boolean);
 
 /**
  * Default Colombia WhatsApp contact number (international format, no +).

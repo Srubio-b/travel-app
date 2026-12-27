@@ -15,6 +15,7 @@ import {
   AGENCY_EMAIL,
   AGENCY_NAME,
   AGENCY_PHONE_DISPLAY,
+  GOOGLE_REVIEWS_URL,
   SITE_URL,
   SOCIAL_URLS,
 } from "@/lib/config/site";
@@ -70,6 +71,7 @@ const businessSchema = {
   email: AGENCY_EMAIL,
   address: {
     "@type": "PostalAddress",
+    addressRegion: "Antioquia",
     addressCountry: "CO",
   },
   contactPoint: {
@@ -80,6 +82,7 @@ const businessSchema = {
   },
   areaServed: "CO",
   priceRange: "$$",
+  ...(GOOGLE_REVIEWS_URL ? { hasMap: GOOGLE_REVIEWS_URL } : {}),
   ...(SOCIAL_URLS.length > 0 ? { sameAs: SOCIAL_URLS } : {}),
 };
 

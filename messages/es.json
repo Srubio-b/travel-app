@@ -24,7 +24,10 @@
     "allPackages": "Todos los paquetes",
     "privacyLink": "Política de privacidad",
     "termsLink": "Términos y condiciones",
-    "escnnaNotice": "En L&A Viajes y Aventuras rechazamos la explotación sexual comercial de niños, niñas y adolescentes (ESCNNA — Ley 679 de 2001 y Ley 1336 de 2009)."
+    "escnnaNotice": "En L&A Viajes y Aventuras rechazamos la explotación sexual comercial de niños, niñas y adolescentes (ESCNNA — Ley 679 de 2001 y Ley 1336 de 2009).",
+    "googleReviewsLink": "Opiniones y ubicación en Google",
+    "followUs": "Síguenos en redes",
+    "socialAria": "Visitar {network} de L&A Viajes y Aventuras"
   },
   "common": {
     "whatsappCta": "Cotizar por WhatsApp",

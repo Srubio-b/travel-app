@@ -97,8 +97,14 @@ export default async function PrivacyPolicyPage({ params }: Props) {
                     </h2>
                     <p>
                       You may access, update, rectify, or request deletion of your personal data at
-                      any time by writing to {AGENCY_EMAIL} or contacting our advisors at{" "}
-                      {AGENCY_PHONE_DISPLAY}.
+                      any time by writing to{" "}
+                      <a
+                        href={`mailto:${AGENCY_EMAIL}`}
+                        className="font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-deep"
+                      >
+                        {AGENCY_EMAIL}
+                      </a>{" "}
+                      or contacting our advisors at {AGENCY_PHONE_DISPLAY}.
                     </p>
                   </section>
                 </div>
@@ -134,8 +140,14 @@ export default async function PrivacyPolicyPage({ params }: Props) {
                     <p>
                       Como titular de sus datos personales, usted tiene derecho a conocer,
                       actualizar, rectificar y suprimir su información, así como a revocar la
-                      autorización otorgada, escribiendo a {AGENCY_EMAIL} o a nuestra línea de
-                      atención {AGENCY_PHONE_DISPLAY}.
+                      autorización otorgada, escribiendo a{" "}
+                      <a
+                        href={`mailto:${AGENCY_EMAIL}`}
+                        className="font-medium text-primary underline underline-offset-4 transition-colors hover:text-primary-deep"
+                      >
+                        {AGENCY_EMAIL}
+                      </a>{" "}
+                      o a nuestra línea de atención {AGENCY_PHONE_DISPLAY}.
                     </p>
                   </section>
                 </div>

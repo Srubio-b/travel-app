@@ -2,10 +2,31 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { Logo } from "@/components/shared/Logo";
 import { WhatsAppButton } from "@/components/shared/WhatsAppButton";
-import { AGENCY_NAME, AGENCY_RNT } from "@/lib/config/site";
+import {
+  IconFacebook,
+  IconInstagram,
+  IconMail,
+  IconMapPin,
+  IconTikTok,
+} from "@/components/shared/Icons";
+import {
+  AGENCY_EMAIL,
+  AGENCY_NAME,
+  AGENCY_RNT,
+  FACEBOOK_URL,
+  GOOGLE_REVIEWS_URL,
+  INSTAGRAM_URL,
+  TIKTOK_URL,
+} from "@/lib/config/site";
 
 export async function Footer() {
   const [tFooter, tNav] = await Promise.all([getTranslations("footer"), getTranslations("nav")]);
+
+  const socialLinks = [
+    { network: "Instagram", href: INSTAGRAM_URL, Icon: IconInstagram },
+    { network: "Facebook", href: FACEBOOK_URL, Icon: IconFacebook },
+    { network: "TikTok", href: TIKTOK_URL, Icon: IconTikTok },
+  ].filter((item) => Boolean(item.href));
 
   return (
     <footer className="mt-auto border-t border-border bg-surface">
@@ -18,6 +39,45 @@ export async function Footer() {
             <div className="pt-1">
               <WhatsAppButton variant="outline" label={tFooter("whatsappDirect")} />
             </div>
+            <div className="flex flex-col gap-2 pt-1 text-sm">
+              <a
+                href={`mailto:${AGENCY_EMAIL}`}
+                className="inline-flex w-fit items-center gap-2 text-muted transition-colors hover:text-primary"
+              >
+                <IconMail className="h-4 w-4 shrink-0" />
+                <span>{AGENCY_EMAIL}</span>
+              </a>
+              {GOOGLE_REVIEWS_URL && (
+                <a
+                  href={GOOGLE_REVIEWS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-fit items-center gap-2 text-muted transition-colors hover:text-primary"
+                >
+                  <IconMapPin className="h-4 w-4 shrink-0" />
+                  <span>{tFooter("googleReviewsLink")}</span>
+                </a>
+              )}
+            </div>
+            {socialLinks.length > 0 && (
+              <div
+                className="flex flex-wrap items-center gap-2.5 pt-1"
+                aria-label={tFooter("followUs")}
+              >
+                {socialLinks.map(({ network, href, Icon }) => (
+                  <a
+                    key={network}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={tFooter("socialAria", { network })}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-subtle/60 text-muted transition-colors hover:border-primary/40 hover:text-primary"
+                  >
+                    <Icon className="h-4 w-4" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Explore */}

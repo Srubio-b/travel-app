@@ -24,7 +24,10 @@
     "allPackages": "All packages",
     "privacyLink": "Privacy policy",
     "termsLink": "Terms & conditions",
-    "escnnaNotice": "L&A Viajes y Aventuras stands firmly against the commercial sexual exploitation of children and adolescents (Colombian Law 679/2001 & Law 1336/2009)."
+    "escnnaNotice": "L&A Viajes y Aventuras stands firmly against the commercial sexual exploitation of children and adolescents (Colombian Law 679/2001 & Law 1336/2009).",
+    "googleReviewsLink": "Google reviews & location",
+    "followUs": "Follow us",
+    "socialAria": "Visit L&A Viajes y Aventuras on {network}"
   },
   "common": {
     "whatsappCta": "Quote on WhatsApp",
