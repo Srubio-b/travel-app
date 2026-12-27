@@ -3,13 +3,14 @@
 import { useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Link } from "@/lib/i18n/navigation";
 import { EDITORIAL_PHOTOS } from "@/lib/config/editorial-photos";
 import { PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
 import { TripSearchBar, type TripSearchBarLabels } from "@/components/home/TripSearchBar";
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 type EditorialHeroProps = {
   title: string;
@@ -59,6 +60,28 @@ export function EditorialHero({
           },
           0.05,
         );
+
+        gsap.to("[data-hero-media]", {
+          yPercent: 8,
+          ease: "none",
+          scrollTrigger: {
+            trigger: containerRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+
+        gsap.to("[data-hero-foreground]", {
+          yPercent: -4,
+          ease: "none",
+          scrollTrigger: {
+            trigger: containerRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
       });
     },
     { scope: containerRef },
@@ -69,8 +92,11 @@ export function EditorialHero({
       ref={containerRef}
       className="relative flex min-h-[96svh] items-end overflow-hidden bg-[#071619] sm:min-h-[100svh]"
     >
-      {/* Static high-resolution editorial photograph */}
-      <div data-hero-media className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Static high-resolution editorial photograph with subtle scroll parallax */}
+      <div
+        data-hero-media
+        className="pointer-events-none absolute -inset-4 overflow-hidden will-change-transform"
+      >
         <Image
           src={EDITORIAL_PHOTOS.homeHero.url}
           alt=""
@@ -90,7 +116,10 @@ export function EditorialHero({
         source={EDITORIAL_PHOTOS.homeHero.source}
       />
 
-      <div className="container-page relative z-10 pb-14 pt-32 sm:pb-20 sm:pt-40">
+      <div
+        data-hero-foreground
+        className="container-page relative z-10 pb-14 pt-32 will-change-transform sm:pb-20 sm:pt-40"
+      >
         <div className="max-w-4xl space-y-5">
           <h1
             data-hero-enter

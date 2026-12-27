@@ -1,13 +1,18 @@
 "use client";
 
-import { ViewTransition } from "react";
+import { ViewTransition, useRef } from "react";
 import Image from "next/image";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import { Link } from "@/lib/i18n/navigation";
 import { formatCOP } from "@/lib/format/currency";
 import { FALLBACK_IMAGES } from "@/lib/config/images";
 import { MagneticButton } from "@/components/shared/MagneticButton";
 import { isUnsplashUrl, PhotoCreditBadge } from "@/components/shared/PhotoCreditBadge";
 import { IconClock, IconMapPin, IconPlane } from "@/components/shared/Icons";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export interface StackRetreatPackage {
   id: string;
@@ -34,18 +39,67 @@ export interface RetreatStackShowcaseProps {
 }
 
 /**
- * Editorial featured packages showcase with wide split cards, shared-element
- * photography morphs, and calm static hover interactions (no scroll-scrub scaling).
+ * Editorial featured packages showcase with wide split cards, sticky stacking
+ * depth on desktop, subtle GPU photo parallax, and shared-element morphs.
  */
 export function RetreatStackShowcase({ packages, labels }: RetreatStackShowcaseProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+        const cards = gsap.utils.toArray<HTMLElement>("[data-stack-card]");
+        cards.forEach((card, index) => {
+          const nextCard = cards[index + 1];
+          if (nextCard) {
+            gsap.to(card, {
+              scale: 0.94,
+              opacity: 0.6,
+              ease: "none",
+              scrollTrigger: {
+                trigger: nextCard,
+                start: "top 85%",
+                end: "top 20%",
+                scrub: true,
+              },
+            });
+          }
+
+          const photo = card.querySelector<HTMLElement>("[data-stack-photo]");
+          if (photo) {
+            gsap.fromTo(
+              photo,
+              { yPercent: -5 },
+              {
+                yPercent: 5,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: card,
+                  start: "top bottom",
+                  end: "bottom top",
+                  scrub: true,
+                },
+              },
+            );
+          }
+        });
+      });
+    },
+    { scope: containerRef, dependencies: [packages.length] },
+  );
+
   if (packages.length === 0) return null;
 
   return (
-    <div className="mt-12 space-y-8 lg:space-y-10">
+    <div ref={containerRef} className="mt-12 space-y-8 lg:space-y-12">
       {packages.map((pkg, idx) => (
         <article
           key={pkg.id}
-          className="overflow-hidden rounded-[28px] border border-border bg-surface shadow-sm transition-shadow duration-300 hover:shadow-lg"
+          data-stack-card
+          style={{ top: `calc(5.25rem + ${idx * 1.15}rem)` }}
+          className="overflow-hidden rounded-[28px] border border-border bg-surface shadow-sm transition-shadow duration-300 will-change-transform hover:shadow-lg lg:sticky"
         >
           <div className="grid lg:grid-cols-12">
             <Link
@@ -54,7 +108,10 @@ export function RetreatStackShowcase({ packages, labels }: RetreatStackShowcaseP
               className="group relative block aspect-[16/10] overflow-hidden bg-surface-subtle lg:col-span-7 lg:aspect-auto lg:min-h-[450px]"
             >
               <ViewTransition name={`pkg-hero-${pkg.slug}`} share="morph" default="none">
-                <div className="absolute inset-0">
+                <div
+                  data-stack-photo
+                  className="absolute inset-x-0 -inset-y-6 will-change-transform"
+                >
                   <Image
                     src={pkg.primaryImage?.url ?? FALLBACK_IMAGES.card}
                     alt={pkg.primaryImage?.altText ?? pkg.title}
